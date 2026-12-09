@@ -1,0 +1,6 @@
+[package]
+name = "mini_agend"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
