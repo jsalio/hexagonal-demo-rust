@@ -68,4 +68,23 @@ mod agenda_test {
             Err(AgendaError::IncorrectData)
         );
     }
+
+    #[test]
+    fn when_edit_contact_correctly_it_return_ok() {
+        let mut agenda = Agenda::new();
+        let contact = Contact::new(
+            String::from("Jorge"),
+            String::from("Marin"),
+            String::from("jorgemarin@gmai"),
+        );
+        assert_eq!(agenda.add_contact(contact), Ok(()));
+        assert_eq!(agenda.count(), 1);
+        let contact_edit = Contact::new(
+            String::from("Jorge"),
+            String::from("Marin"),
+            String::from("[EMAIL_ADDRESS]"),
+        );
+        assert_eq!(agenda.edit("Jorge".to_string(), contact_edit), Ok(()));
+        assert_eq!(agenda.count(), 1);
+    }
 }
