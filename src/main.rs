@@ -2,6 +2,9 @@ mod agenda;
 mod contact;
 mod enums;
 
+#[cfg(test)]
+mod unit_test;
+
 use agenda::Agenda;
 use contact::Contact;
 
@@ -70,4 +73,5 @@ fn main() {
         println!("Error: {}", err);
     }
     agenda.show_contact_list();
+    println!("{}", agenda.count());
 }

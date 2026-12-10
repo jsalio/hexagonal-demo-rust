@@ -16,10 +16,10 @@ impl Agenda {
 
     /// Add new contact to agenda
     pub fn add_contact(&mut self, contact: Contact) -> Result<(), AgendaError> {
-        if let Some(_) = self
+        if self
             .contactos
             .iter()
-            .find(|current| current.name == contact.name)
+            .any(|current| current.name == contact.name)
         {
             return Err(AgendaError::AlreadyExists);
         }
@@ -49,5 +49,9 @@ impl Agenda {
         } else {
             Err(AgendaError::NotFound)
         }
+    }
+
+    pub fn count(&self) -> usize {
+        self.contactos.len()
     }
 }
