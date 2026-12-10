@@ -7,8 +7,34 @@ mod unit_test;
 
 use agenda::Agenda;
 use contact::Contact;
+use std::io::{Write, stdout};
+
+fn capture_user_input() -> String {
+    let mut user_input = String::new();
+    std::io::stdin()
+        .read_line(&mut user_input)
+        .expect("Failed to read line");
+    user_input.trim().to_string()
+}
 
 fn main() {
+    prueba();
+    print!("\x1B[2J\x1B[1;1H");
+    stdout().flush().expect("Failed to flush stdout");
+
+    loop {
+        print!("Enter your name: ");
+        stdout().flush().expect("Failed to flush stdout");
+        let user_input = capture_user_input();
+        println!("{}", user_input.trim());
+        if user_input == "exit" {
+            break;
+        }
+        println!("input: {}", user_input);
+    }
+}
+
+fn prueba() {
     let mut agenda = Agenda::new();
     if let Err(err) = agenda.add_contact(Contact::new(
         String::from("a"),
