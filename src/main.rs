@@ -14,11 +14,14 @@ fn main() {
     agenda.show_contact_list();
     println!("--------edit #1---------");
     agenda
-        .edit(Contact {
-            name: String::from("a"),
-            phone_number: String::from("999999999"),
-            email: String::from("new@mail.com"),
-        })
+        .edit(
+            "a".to_string(),
+            Contact {
+                name: String::from("a"),
+                phone_number: String::from("999999999"),
+                email: String::from("new@mail.com"),
+            },
+        )
         .expect("Failed to edit contact");
     agenda.show_contact_list();
     println!("---------ADD #2------------");
@@ -30,11 +33,14 @@ fn main() {
     ));
     agenda.show_contact_list();
     println!("---------Error planificado------------");
-    if let Err(err) = agenda.edit(Contact {
-        name: String::from("zzz"),
-        phone_number: String::from("999999999"),
-        email: String::from("new@mail.com"),
-    }) {
+    if let Err(err) = agenda.edit(
+        "zzz".to_string(),
+        Contact {
+            name: String::from("zzz"),
+            phone_number: String::from("999999999"),
+            email: String::from("new@mail.com"),
+        },
+    ) {
         println!("Error: {}", err);
     }
     agenda.show_contact_list();

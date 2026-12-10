@@ -27,13 +27,13 @@ impl Agenda {
     }
 
     /// Edit contact
-    pub fn edit(&mut self, contact: Contact) -> Result<(), String> {
+    pub fn edit(&mut self, name: String, updated: Contact) -> Result<(), String> {
         if let Some(existing) = self
             .contactos
             .iter_mut()
-            .find(|iter_contact| iter_contact.name == contact.name)
+            .find(|iter_contact| iter_contact.name == name)
         {
-            *existing = contact;
+            *existing = updated;
             Ok(())
         } else {
             Err(String::from("Contacto no encontrado"))
