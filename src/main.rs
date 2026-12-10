@@ -21,7 +21,7 @@ fn main() {
     println!("--------edit #1---------");
     agenda
         .edit(
-            "a".to_string(),
+            "a",
             Contact {
                 name: String::from("a"),
                 phone_number: String::from("999999999"),
@@ -42,7 +42,7 @@ fn main() {
     agenda.show_contact_list();
     println!("---------Error planificado------------");
     if let Err(err) = agenda.edit(
-        "zzz".to_string(),
+        "zzz",
         Contact {
             name: String::from("zzz"),
             phone_number: String::from("999999999"),
@@ -54,7 +54,7 @@ fn main() {
     agenda.show_contact_list();
     println!("---------Error planificado al actualizar------------");
     if let Err(err) = agenda.edit(
-        "a".to_string(),
+        "a",
         Contact {
             name: String::from("abc"),
             phone_number: String::from("999999999"),
@@ -74,4 +74,6 @@ fn main() {
     }
     agenda.show_contact_list();
     println!("{}", agenda.count());
+    println!("--------get_contact---------");
+    println!("{:?}", agenda.get_contact("a"));
 }

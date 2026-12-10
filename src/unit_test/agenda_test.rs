@@ -1,6 +1,15 @@
 mod agenda_test {
     use crate::{agenda::Agenda, contact::Contact, enums::agenda_errors::AgendaError};
 
+    const DEFAULT_MAIL: &str = "original@mail.com";
+    fn test_contact() -> Contact {
+        Contact::new(
+            String::from("Jorge"),
+            String::from("Marin"),
+            String::from(DEFAULT_MAIL),
+        )
+    }
+
     #[test]
     fn when_create_agenda_it_has_zero_contacts() {
         let agenda = Agenda::new();
@@ -10,26 +19,19 @@ mod agenda_test {
     #[test]
     fn when_add_one_contact_agenda_has_one_contact() {
         let mut agenda = Agenda::new();
-        let contact = Contact::new(
-            String::from("Jorge"),
-            String::from("Marin"),
-            String::from("jorgemarin@gmai"),
-        );
-        assert_eq!(agenda.add_contact(contact), Ok(()));
+        assert_eq!(agenda.add_contact(test_contact()), Ok(()));
         assert_eq!(agenda.count(), 1);
     }
 
     #[test]
     fn when_try_to_add_same_contact_twice_it_return_an_error() {
         let mut agenda = Agenda::new();
-        let contact = Contact::new(
-            String::from("Jorge"),
-            String::from("Marin"),
-            String::from("jorgemarin@gmai"),
-        );
-        assert_eq!(agenda.add_contact(contact.clone()), Ok(()));
+        assert_eq!(agenda.add_contact(test_contact()), Ok(()));
         assert_eq!(agenda.count(), 1);
-        assert_eq!(agenda.add_contact(contact), Err(AgendaError::AlreadyExists));
+        assert_eq!(
+            agenda.add_contact(test_contact()),
+            Err(AgendaError::AlreadyExists)
+        );
     }
 
     #[test]
@@ -37,7 +39,7 @@ mod agenda_test {
         let mut agenda = Agenda::new();
         assert_eq!(
             agenda.edit(
-                "a".to_string(),
+                "a",
                 Contact::new(
                     String::from("Jorge"),
                     String::from("Marin"),
@@ -51,12 +53,7 @@ mod agenda_test {
     #[test]
     fn when_try_to_edit_contact_with_incorrect_name_it_return_error() {
         let mut agenda = Agenda::new();
-        let contact = Contact::new(
-            String::from("Jorge"),
-            String::from("Marin"),
-            String::from("jorgemarin@gmai"),
-        );
-        assert_eq!(agenda.add_contact(contact), Ok(()));
+        assert_eq!(agenda.add_contact(test_contact()), Ok(()));
         assert_eq!(agenda.count(), 1);
         let contact_edit = Contact::new(
             String::from("Jorge Marin"),
@@ -64,27 +61,28 @@ mod agenda_test {
             String::from("jorgemarin@gmai"),
         );
         assert_eq!(
-            agenda.edit("Jorge".to_string(), contact_edit),
+            agenda.edit("Jorge", contact_edit),
             Err(AgendaError::IncorrectData)
         );
+        assert_eq!(agenda.count(), 1);
+        assert_eq!(agenda.get_contact("Jorge").unwrap().email, DEFAULT_MAIL);
     }
 
     #[test]
     fn when_edit_contact_correctly_it_return_ok() {
         let mut agenda = Agenda::new();
-        let contact = Contact::new(
-            String::from("Jorge"),
-            String::from("Marin"),
-            String::from("jorgemarin@gmai"),
-        );
-        assert_eq!(agenda.add_contact(contact), Ok(()));
+        assert_eq!(agenda.add_contact(test_contact()), Ok(()));
         assert_eq!(agenda.count(), 1);
         let contact_edit = Contact::new(
             String::from("Jorge"),
             String::from("Marin"),
-            String::from("[EMAIL_ADDRESS]"),
+            String::from("new@mail.com"),
         );
-        assert_eq!(agenda.edit("Jorge".to_string(), contact_edit), Ok(()));
+        assert_eq!(agenda.edit("Jorge", contact_edit.clone()), Ok(()));
+        assert_eq!(
+            agenda.get_contact("Jorge").unwrap().email,
+            contact_edit.email
+        );
         assert_eq!(agenda.count(), 1);
     }
 }

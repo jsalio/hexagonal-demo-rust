@@ -35,7 +35,7 @@ impl Agenda {
     }
 
     /// Edit contact
-    pub fn edit(&mut self, name: String, updated: Contact) -> Result<(), AgendaError> {
+    pub fn edit(&mut self, name: &str, updated: Contact) -> Result<(), AgendaError> {
         if let Some(existing) = self
             .contactos
             .iter_mut()
@@ -49,6 +49,11 @@ impl Agenda {
         } else {
             Err(AgendaError::NotFound)
         }
+    }
+
+    /// Get contact by name
+    pub fn get_contact(&self, name: &str) -> Option<&Contact> {
+        self.contactos.iter().find(|contact| contact.name == name)
     }
 
     pub fn count(&self) -> usize {
