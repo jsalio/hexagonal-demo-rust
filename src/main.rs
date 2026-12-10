@@ -1,16 +1,19 @@
 mod agenda;
 mod contact;
+mod enums;
 
 use agenda::Agenda;
 use contact::Contact;
 
 fn main() {
     let mut agenda = Agenda::new();
-    agenda.add_contact(Contact::new(
+    if let Err(err) = agenda.add_contact(Contact::new(
         String::from("a"),
         String::from("123456789"),
         String::from("sample@mail.com"),
-    ));
+    )) {
+        println!("Error: {}", err);
+    }
     agenda.show_contact_list();
     println!("--------edit #1---------");
     agenda
@@ -26,11 +29,13 @@ fn main() {
     agenda.show_contact_list();
     println!("---------ADD #2------------");
 
-    agenda.add_contact(Contact::new(
+    if let Err(err) = agenda.add_contact(Contact::new(
         String::from("b"),
         String::from("999999999"),
         String::from("new@mail.com"),
-    ));
+    )) {
+        println!("Error: {}", err);
+    }
     agenda.show_contact_list();
     println!("---------Error planificado------------");
     if let Err(err) = agenda.edit(
@@ -41,6 +46,27 @@ fn main() {
             email: String::from("new@mail.com"),
         },
     ) {
+        println!("Error: {}", err);
+    }
+    agenda.show_contact_list();
+    println!("---------Error planificado al actualizar------------");
+    if let Err(err) = agenda.edit(
+        "a".to_string(),
+        Contact {
+            name: String::from("abc"),
+            phone_number: String::from("999999999"),
+            email: String::from("new@mail.com"),
+        },
+    ) {
+        println!("Error: {}", err);
+    }
+    agenda.show_contact_list();
+    println!("-----------------Intento de duplicacion-------------");
+    if let Err(err) = agenda.add_contact(Contact::new(
+        String::from("b"),
+        String::from("999999999"),
+        String::from("new@mail.com"),
+    )) {
         println!("Error: {}", err);
     }
     agenda.show_contact_list();
