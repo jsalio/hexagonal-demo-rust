@@ -1,13 +1,18 @@
 use std::fmt::Display;
 
+/// Struct to save contacts
 #[derive(Debug, Clone)]
 pub struct Contact {
+    /// Name of contact
     pub name: String,
+    /// Phone pf the contact
     pub phone_number: String,
+    /// Email of contact
     pub email: String,
 }
 
 impl Contact {
+    /// Create a new contact struct
     pub fn new(name: String, phone_number: String, email: String) -> Self {
         Self {
             name,
@@ -18,6 +23,7 @@ impl Contact {
 }
 
 impl Display for Contact {
+    /// Format the contact struct
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "Name  : {}", self.name)?;
         writeln!(f, "Phone : {}", self.phone_number)?;
