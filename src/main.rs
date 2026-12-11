@@ -18,6 +18,16 @@ fn capture_user_input() -> String {
     user_input.trim().to_string()
 }
 
+fn find_contact(agenda: &Agenda) -> Result<Contact, String> {
+    print!("Enter the name of the contact to find: ");
+    let name = capture_user_input();
+    let contact = agenda.get_contact(&name);
+    if let Some(contact) = contact {
+        return Ok(contact.clone());
+    }
+    Err(String::from("Contact not found"))
+}
+
 fn new_contact() -> Contact {
     print!("Enter your name: ");
     let name = capture_user_input();
@@ -97,6 +107,14 @@ fn main() {
                     println!("Empty agenda");
                 }
             }
+            "5" => match find_contact(&agenda) {
+                Ok(contact) => {
+                    println!("Contact found: {:?}", contact);
+                }
+                Err(err) => {
+                    println!("Error: {}", err);
+                }
+            },
             "6" => {
                 break;
             }
