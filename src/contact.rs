@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
 /// Struct to save contacts
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Contact {
     /// Name of contact
     pub name: String,

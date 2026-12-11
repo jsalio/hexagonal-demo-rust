@@ -75,4 +75,8 @@ impl Agenda {
     pub fn count(&self) -> usize {
         self.contactos.len()
     }
+
+    pub fn raw(&self) -> Vec<Contact> {
+        self.contactos.clone()
+    }
 }

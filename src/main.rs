@@ -1,6 +1,7 @@
 mod agenda;
 mod contact;
 mod enums;
+mod storage;
 
 #[cfg(test)]
 mod unit_test;
@@ -8,6 +9,7 @@ mod unit_test;
 use agenda::Agenda;
 use contact::Contact;
 use std::io::{Write, stdout};
+use storage::json_storage::JsonStorage;
 
 fn capture_user_input() -> String {
     stdout().flush().expect("Failed to flush stdout");
@@ -66,6 +68,18 @@ fn main() {
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
     let mut agenda = Agenda::new();
+    let storage = JsonStorage::new("contacts.json".to_string());
+
+    // let result_load = storage.load();
+    // match result_load {
+    //     Ok(contacts) => {
+    //         agenda = *contacts;
+    //     }
+    //     Err(err) => {
+    //         println!("Error: {}", err);
+    //     }
+    // }
+
     loop {
         print!(
             "Agenda V0.1 (total contacts {}) \n1.Add contact\n2.Edit contact\n3.Delete contact\n4.Show contact list\n5.Search contact\n6.Exit\nEnter your option: ",
@@ -116,6 +130,9 @@ fn main() {
                 }
             },
             "6" => {
+                if storage.save(&agenda.raw()).is_some() {
+                    println!("Error: Could not save contacts");
+                }
                 break;
             }
             _ => {
