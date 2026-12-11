@@ -10,6 +10,7 @@ use contact::Contact;
 use std::io::{Write, stdout};
 
 fn capture_user_input() -> String {
+    stdout().flush().expect("Failed to flush stdout");
     let mut user_input = String::new();
     std::io::stdin()
         .read_line(&mut user_input)
@@ -17,89 +18,71 @@ fn capture_user_input() -> String {
     user_input.trim().to_string()
 }
 
-fn main() {
-    prueba();
-    print!("\x1B[2J\x1B[1;1H");
-    stdout().flush().expect("Failed to flush stdout");
-
-    loop {
-        print!("Enter your name: ");
-        stdout().flush().expect("Failed to flush stdout");
-        let user_input = capture_user_input();
-        println!("{}", user_input.trim());
-        if user_input == "exit" {
-            break;
-        }
-        println!("input: {}", user_input);
-    }
+fn new_contact() -> Contact {
+    print!("Enter your name: ");
+    let name = capture_user_input();
+    print!("Enter your phone number: ");
+    let phone_number = capture_user_input();
+    print!("Enter your email: ");
+    let email = capture_user_input();
+    Contact::new(name, phone_number, email)
 }
 
-fn prueba() {
-    let mut agenda = Agenda::new();
-    if let Err(err) = agenda.add_contact(Contact::new(
-        String::from("a"),
-        String::from("123456789"),
-        String::from("sample@mail.com"),
-    )) {
-        println!("Error: {}", err);
+fn edit_contact(agenda: &Agenda) -> Result<Contact, String> {
+    print!("Enter the name of the contact to edit: ");
+    let name = capture_user_input();
+    if agenda.get_contact(&name).is_none() {
+        return Err(String::from("Contact not found"));
     }
-    agenda.show_contact_list();
-    println!("--------edit #1---------");
-    agenda
-        .edit(
-            "a",
-            Contact {
-                name: String::from("a"),
-                phone_number: String::from("999999999"),
-                email: String::from("new@mail.com"),
-            },
-        )
-        .expect("Failed to edit contact");
-    agenda.show_contact_list();
-    println!("---------ADD #2------------");
+    print!("Enter the new phone number: ");
+    let phone_number = capture_user_input();
+    print!("Enter the new email: ");
+    let email = capture_user_input();
+    Ok(Contact::new(name, phone_number, email))
+}
 
-    if let Err(err) = agenda.add_contact(Contact::new(
-        String::from("b"),
-        String::from("999999999"),
-        String::from("new@mail.com"),
-    )) {
-        println!("Error: {}", err);
+fn main() {
+    const ZERO: usize = 0;
+    // prueba();
+    print!("\x1B[2J\x1B[1;1H");
+    stdout().flush().expect("Failed to flush stdout");
+    let mut agenda = Agenda::new();
+    loop {
+        print!(
+            "Agenda V0.1 (total contacts {}) \n1.Add contact\n2.Edit contact\n3.Delete contact\n4.Show contact list\n5.Search contact\n6.Exit\nEnter your option: ",
+            agenda.count()
+        );
+        stdout().flush().expect("Failed to flush stdout");
+        let user_input = capture_user_input();
+        match user_input.as_str() {
+            "1" => {
+                if let Err(err) = agenda.add_contact(new_contact()) {
+                    println!("Error: {}", err);
+                }
+            }
+            "2" => {
+                let contact_to_update = edit_contact(&agenda);
+                if let Ok(contact) = contact_to_update {
+                    if let Err(err) = agenda.edit(&contact.name, contact.clone()) {
+                        println!("Error: {}", err);
+                    }
+                } else {
+                    println!("Error: {}", contact_to_update.err().unwrap());
+                }
+            }
+            "4" => {
+                if agenda.count() > ZERO {
+                    agenda.show_contact_list();
+                } else {
+                    println!("Empty agenda");
+                }
+            }
+            "6" => {
+                break;
+            }
+            _ => {
+                println!("empty");
+            }
+        }
     }
-    agenda.show_contact_list();
-    println!("---------Error planificado------------");
-    if let Err(err) = agenda.edit(
-        "zzz",
-        Contact {
-            name: String::from("zzz"),
-            phone_number: String::from("999999999"),
-            email: String::from("new@mail.com"),
-        },
-    ) {
-        println!("Error: {}", err);
-    }
-    agenda.show_contact_list();
-    println!("---------Error planificado al actualizar------------");
-    if let Err(err) = agenda.edit(
-        "a",
-        Contact {
-            name: String::from("abc"),
-            phone_number: String::from("999999999"),
-            email: String::from("new@mail.com"),
-        },
-    ) {
-        println!("Error: {}", err);
-    }
-    agenda.show_contact_list();
-    println!("-----------------Intento de duplicacion-------------");
-    if let Err(err) = agenda.add_contact(Contact::new(
-        String::from("b"),
-        String::from("999999999"),
-        String::from("new@mail.com"),
-    )) {
-        println!("Error: {}", err);
-    }
-    agenda.show_contact_list();
-    println!("{}", agenda.count());
-    println!("--------get_contact---------");
-    println!("{:?}", agenda.get_contact("a"));
 }
