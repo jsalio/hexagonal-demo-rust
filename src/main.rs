@@ -41,9 +41,18 @@ fn edit_contact(agenda: &Agenda) -> Result<Contact, String> {
     Ok(Contact::new(name, phone_number, email))
 }
 
+fn delete_contact(agenda: &Agenda) -> Result<Contact, String> {
+    print!("Enter the name of the contact to delete: ");
+    let name = capture_user_input();
+    if agenda.get_contact(&name).is_none() {
+        return Err(String::from("Contact not found"));
+    }
+
+    Ok(Contact::new(name, "".to_string(), "".to_string()))
+}
+
 fn main() {
     const ZERO: usize = 0;
-    // prueba();
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
     let mut agenda = Agenda::new();
@@ -68,6 +77,17 @@ fn main() {
                     }
                 } else {
                     println!("Error: {}", contact_to_update.err().unwrap());
+                }
+            }
+            "3" => {
+                let contact_target = delete_contact(&agenda);
+                if let Err(err) = contact_target.clone() {
+                    println!("Error: {}", err);
+                    break;
+                }
+                let contact = contact_target.unwrap();
+                if let Err(err) = agenda.remove_contact(&contact.name) {
+                    println!("Error: {}", err);
                 }
             }
             "4" => {

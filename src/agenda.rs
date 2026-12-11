@@ -6,6 +6,11 @@ pub struct Agenda {
     contactos: Vec<Contact>,
 }
 
+pub struct Contact_Query {
+    contact: Contact,
+    index: usize,
+}
+
 impl Agenda {
     /// Create a new agenda struct
     pub fn new() -> Agenda {
@@ -51,11 +56,30 @@ impl Agenda {
         }
     }
 
+    fn get_idx(&self, name: &str) -> Option<usize> {
+        self.contactos
+            .iter()
+            .position(|contact| contact.name == name)
+    }
+
+    pub fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
+        if let Some(_) = self.get_contact(name) {
+            let idx = self.get_idx(name);
+            if let Some(value) = idx {
+                self.contactos.remove(value);
+            }
+            Ok(())
+        } else {
+            Err(AgendaError::NotFound)
+        }
+    }
+
     /// Get contact by name
     pub fn get_contact(&self, name: &str) -> Option<&Contact> {
         self.contactos.iter().find(|contact| contact.name == name)
     }
 
+    /// Get total contacts
     pub fn count(&self) -> usize {
         self.contactos.len()
     }
