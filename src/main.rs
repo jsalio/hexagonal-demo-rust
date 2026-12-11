@@ -63,22 +63,24 @@ fn delete_contact(agenda: &Agenda) -> Result<Contact, String> {
     Ok(Contact::new(name, "".to_string(), "".to_string()))
 }
 
+fn load_contact() -> Option<Agenda> {
+    let storage = JsonStorage::new("contacts.json".to_string());
+    match storage.load() {
+        Ok(contacts) => Some(Agenda::from_data_source(Some(contacts))),
+        Err(_) => None,
+    }
+}
+
 fn main() {
     const ZERO: usize = 0;
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
-    let mut agenda = Agenda::new();
+    // let mut agenda = Agenda::new(None);
     let storage = JsonStorage::new("contacts.json".to_string());
-
-    // let result_load = storage.load();
-    // match result_load {
-    //     Ok(contacts) => {
-    //         agenda = *contacts;
-    //     }
-    //     Err(err) => {
-    //         println!("Error: {}", err);
-    //     }
-    // }
+    let mut agenda = match load_contact() {
+        Some(agenda) => agenda,
+        None => Agenda::new(),
+    };
 
     loop {
         print!(

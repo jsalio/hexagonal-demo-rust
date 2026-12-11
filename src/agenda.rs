@@ -1,3 +1,5 @@
+use std::option;
+
 use crate::contact::Contact;
 use crate::enums::agenda_errors::AgendaError;
 /// Struct to save contacts
@@ -9,9 +11,15 @@ pub struct Agenda {
 impl Agenda {
     /// Create a new agenda struct
     pub fn new() -> Agenda {
-        Agenda {
-            contactos: Vec::new(),
-        }
+        Agenda::from_data_source(None)
+    }
+
+    pub fn from_data_source(from_source: option::Option<Vec<Contact>>) -> Agenda {
+        let contactos = match from_source {
+            Some(source) => source,
+            None => Vec::new(),
+        };
+        Agenda { contactos }
     }
 
     /// Add new contact to agenda
