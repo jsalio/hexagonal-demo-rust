@@ -83,7 +83,7 @@ fn main() {
                 let contact_target = delete_contact(&agenda);
                 if let Err(err) = contact_target.clone() {
                     println!("Error: {}", err);
-                    break;
+                    continue;
                 }
                 let contact = contact_target.unwrap();
                 if let Err(err) = agenda.remove_contact(&contact.name) {

@@ -6,11 +6,6 @@ pub struct Agenda {
     contactos: Vec<Contact>,
 }
 
-pub struct Contact_Query {
-    contact: Contact,
-    index: usize,
-}
-
 impl Agenda {
     /// Create a new agenda struct
     pub fn new() -> Agenda {
@@ -63,11 +58,8 @@ impl Agenda {
     }
 
     pub fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
-        if let Some(_) = self.get_contact(name) {
-            let idx = self.get_idx(name);
-            if let Some(value) = idx {
-                self.contactos.remove(value);
-            }
+        if let Some(idx) = self.get_idx(name) {
+            self.contactos.remove(idx);
             Ok(())
         } else {
             Err(AgendaError::NotFound)

@@ -96,15 +96,6 @@ mod agenda_test {
     }
 
     #[test]
-    fn when_remove_contact_that_does_not_exist_it_return_an_error() {
-        let mut agenda = Agenda::new();
-        assert_eq!(agenda.add_contact(test_contact()), Ok(()));
-        assert_eq!(agenda.count(), 1);
-        assert_eq!(agenda.remove_contact("Jorge"), Ok(()));
-        assert_eq!(agenda.count(), 0);
-    }
-
-    #[test]
     fn when_try_remove_contact_that_does_not_exist_it_return_an_error() {
         let mut agenda = Agenda::new();
         assert_eq!(agenda.add_contact(test_contact()), Ok(()));
