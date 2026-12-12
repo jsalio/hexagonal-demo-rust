@@ -26,6 +26,7 @@ impl Agenda {
             return Err(AgendaError::AlreadyExists);
         }
         self.contactos.push(contact);
+        // self.storage.save(&self.contactos)?;
         Ok(())
     }
 
