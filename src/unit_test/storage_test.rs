@@ -148,3 +148,30 @@ fn when_save_and_load_it_returns_some_contacts() {
 
     assert_eq!(loaded, contacts);
 }
+
+#[test]
+fn when_save_succeeds_no_temporary_file_is_left() {
+    let temp = TempFile::new("no_tmp_left");
+    let storage = JsonStorage::new(temp.path_str());
+
+    assert_eq!(storage.save(&sample_contacts()), Ok(()));
+
+    assert!(!PathBuf::from(format!("{}.tmp", temp.path_str())).exists());
+}
+
+#[test]
+fn when_temporary_file_cannot_be_written_the_original_is_kept() {
+    let temp = TempFile::new("keep_original");
+    let storage = JsonStorage::new(temp.path_str());
+    assert_eq!(storage.save(&sample_contacts()), Ok(()));
+    let original = fs::read_to_string(&temp.0).unwrap();
+
+    // A directory squatting on the temp path makes File::create fail.
+    let tmp_path = format!("{}.tmp", temp.path_str());
+    fs::create_dir(&tmp_path).unwrap();
+    let result = storage.save(&[]);
+    fs::remove_dir(&tmp_path).unwrap();
+
+    assert!(matches!(result, Err(StorageError::Io(_))));
+    assert_eq!(fs::read_to_string(&temp.0).unwrap(), original);
+}
