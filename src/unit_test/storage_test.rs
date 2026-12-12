@@ -4,6 +4,7 @@ mod storage_test {
 
     use crate::contact::Contact;
     use crate::storage::json_storage::JsonStorage;
+    use crate::storage::save::IStorage;
     struct TempFile(PathBuf);
 
     impl TempFile {

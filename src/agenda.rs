@@ -1,25 +1,19 @@
-use std::option;
-
 use crate::contact::Contact;
 use crate::enums::agenda_errors::AgendaError;
+use crate::storage::save::IStorage;
+
 /// Struct to save contacts
 pub struct Agenda {
     /// Vector of contacts
     contactos: Vec<Contact>,
+    storage: Box<dyn IStorage>,
 }
 
 impl Agenda {
     /// Create a new agenda struct
-    pub fn new() -> Agenda {
-        Agenda::from_data_source(None)
-    }
-
-    pub fn from_data_source(from_source: option::Option<Vec<Contact>>) -> Agenda {
-        let contactos = match from_source {
-            Some(source) => source,
-            None => Vec::new(),
-        };
-        Agenda { contactos }
+    pub fn new(storage: Box<dyn IStorage>) -> Agenda {
+        let contactos = storage.load().unwrap_or_default();
+        Agenda { contactos, storage }
     }
 
     /// Add new contact to agenda
@@ -84,7 +78,7 @@ impl Agenda {
         self.contactos.len()
     }
 
-    pub fn raw(&self) -> Vec<Contact> {
-        self.contactos.clone()
+    pub fn save(&self) -> Option<()> {
+        self.storage.save(&self.contactos)
     }
 }
