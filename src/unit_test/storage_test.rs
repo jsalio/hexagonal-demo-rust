@@ -105,21 +105,21 @@ fn when_load_non_existent_file_it_returns_error() {
 }
 
 #[test]
-fn when_load_invalid_json_it_returns_error() {
+fn when_load_invalid_json_it_returns_format_error() {
     let temp = TempFile::new("invalid_json");
     fs::write(&temp.0, "{not valid json").expect("Failed to write fixture");
     let storage = JsonStorage::new(temp.path_str());
 
-    assert!(storage.load().is_err());
+    assert!(matches!(storage.load(), Err(StorageError::FormatError(_))));
 }
 
 #[test]
-fn when_load_json_with_wrong_schema_it_returns_error() {
+fn when_load_json_with_wrong_schema_it_returns_format_error() {
     let temp = TempFile::new("wrong_schema");
     fs::write(&temp.0, r#"{"unexpected": 123}"#).expect("Failed to write fixture");
     let storage = JsonStorage::new(temp.path_str());
 
-    assert!(storage.load().is_err());
+    assert!(matches!(storage.load(), Err(StorageError::FormatError(_))));
 }
 
 #[test]
