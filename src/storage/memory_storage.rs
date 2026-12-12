@@ -12,8 +12,8 @@ impl IStorage for MemoryStorage {
         Ok(self.data.borrow().clone())
     }
 
-    fn save(&self, contacts: &Vec<Contact>) -> Option<()> {
-        *self.data.borrow_mut() = contacts.clone();
+    fn save(&self, contacts: &[Contact]) -> Option<()> {
+        *self.data.borrow_mut() = contacts.to_vec();
         None
     }
 }

@@ -65,10 +65,11 @@ fn delete_contact(agenda: &Agenda) -> Result<Contact, String> {
 
 fn main() {
     const ZERO: usize = 0;
+    const FILENAME: &str = "data.json";
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
 
-    let mut agenda = Agenda::new(Box::new(JsonStorage::new("".to_string())));
+    let mut agenda = Agenda::new(Box::new(JsonStorage::new(FILENAME.to_string())));
 
     loop {
         print!(

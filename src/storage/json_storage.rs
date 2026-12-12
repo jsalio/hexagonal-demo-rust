@@ -15,7 +15,7 @@ impl JsonStorage {
 }
 
 impl IStorage for JsonStorage {
-    fn save(&self, data: &Vec<Contact>) -> Option<()> {
+    fn save(&self, data: &[Contact]) -> Option<()> {
         let file = File::create(&self.file_path)
             .map_err(|e| e.to_string())
             .unwrap();
