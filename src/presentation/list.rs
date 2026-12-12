@@ -1,7 +1,7 @@
 use crate::storage::agenda::Agenda;
 
 pub fn display_list_all_contacts(agenda: &Agenda) {
-    let contacts = agenda.show_contact_list();
+    let contacts = agenda.contacts();
     if contacts.is_empty() {
         println!("No contacts found");
         return;

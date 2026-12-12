@@ -27,7 +27,7 @@ impl std::fmt::Display for AgendaError {
             AgendaError::AlreadyExists => write!(f, "El contacto ya existe"),
             AgendaError::Storage(StorageError::NotFound) => write!(f, "Archivo no encontrado"),
             AgendaError::Storage(StorageError::Io(msg)) => {
-                write!(f, "Error de almacenamiento: {msg}")
+                write!(f, "No se pudo acceder al almacenamiento: {msg}")
             }
             AgendaError::Storage(StorageError::FormatError(msg)) => {
                 write!(f, "Datos inválidos: {msg}")

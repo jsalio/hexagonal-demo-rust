@@ -37,8 +37,8 @@ impl Agenda {
         Ok(())
     }
 
-    /// Show all contacts
-    pub fn show_contact_list(&self) -> &Vec<Contact> {
+    /// Returns all contacts
+    pub fn contacts(&self) -> &[Contact] {
         &self.contactos
     }
 
