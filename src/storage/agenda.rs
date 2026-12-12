@@ -82,4 +82,15 @@ impl Agenda {
     pub fn count(&self) -> usize {
         self.contactos.len()
     }
+
+    /// Search contacts whose name contains `query` (case-insensitive).
+    /// Returns independent copies, so the results stay valid if the agenda changes.
+    pub fn search(&self, query: &str) -> Vec<Contact> {
+        let query = query.to_lowercase();
+        self.contactos
+            .iter()
+            .filter(|contact| contact.name.to_lowercase().contains(&query))
+            .cloned()
+            .collect()
+    }
 }

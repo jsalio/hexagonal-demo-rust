@@ -126,3 +126,38 @@ fn when_try_remove_contact_that_does_not_exist_it_return_an_error() {
     assert_eq!(agenda.remove_contact("Jorgex"), Err(AgendaError::NotFound));
     assert_eq!(agenda.count(), 1);
 }
+
+#[test]
+fn when_search_partial_name_it_returns_matching_contacts() {
+    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default())).unwrap();
+    for name in ["Ana", "Anabel", "Bob", "Mariana"] {
+        agenda
+            .add_contact(Contact::new(name.into(), "1".into(), "a@x.com".into()))
+            .unwrap();
+    }
+
+    let found = agenda.search("AN");
+
+    let names: Vec<&str> = found.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, vec!["Ana", "Anabel", "Mariana"]);
+}
+
+#[test]
+fn when_search_has_no_match_it_returns_empty() {
+    let agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default())).unwrap();
+
+    assert!(agenda.search("zzz").is_empty());
+}
+
+#[test]
+fn when_agenda_changes_after_search_the_results_are_a_snapshot() {
+    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default())).unwrap();
+    agenda.add_contact(test_contact()).unwrap();
+
+    let found = agenda.search("jor");
+    agenda.remove_contact("Jorge").unwrap(); // no compilaría con Vec<&Contact>
+
+    assert_eq!(agenda.count(), 0);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].name, "Jorge");
+}
