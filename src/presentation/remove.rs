@@ -7,9 +7,5 @@ pub fn delete_contact(agenda: &mut Agenda) {
         println!("Error: {}", err);
         return;
     }
-    if let Err(err) = agenda.save() {
-        println!("Error saving changes: {err}");
-        return;
-    }
     println!("Contact deleted successfully.");
 }

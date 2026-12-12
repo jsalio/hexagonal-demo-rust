@@ -10,12 +10,7 @@ pub fn new_contact(agenda: &mut Agenda) {
     print!("Enter your email: ");
     let email = capture_user_input();
     match agenda.add_contact(Contact::new(name, phone_number, email)) {
-        Ok(_) => {
-            println!("Contact added successfully.");
-            if let Err(err) = agenda.save() {
-                println!("Error saving contact: {err}");
-            }
-        }
+        Ok(_) => println!("Contact added successfully."),
         Err(err) => println!("{err}"),
     }
 }

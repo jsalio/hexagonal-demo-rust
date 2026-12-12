@@ -1,6 +1,7 @@
 use crate::contact::Contact;
 use crate::contract::save::IStorage;
-use crate::enums::agenda_errors::AgendaError;
+use crate::enums::agenda_errors::AgendaError::{self};
+use crate::enums::agenda_errors::StorageError;
 
 /// Struct to save contacts
 pub struct Agenda {
@@ -11,9 +12,13 @@ pub struct Agenda {
 
 impl Agenda {
     /// Create a new agenda struct
-    pub fn new(storage: Box<dyn IStorage>) -> Agenda {
-        let contactos = storage.load().unwrap_or_default();
-        Agenda { contactos, storage }
+    pub fn new(storage: Box<dyn IStorage>) -> Result<Agenda, StorageError> {
+        let contactos = match storage.load() {
+            Ok(contacts) => contacts,
+            Err(StorageError::NotFound) => Vec::new(),
+            Err(e) => return Err(e),
+        };
+        Ok(Agenda { contactos, storage })
     }
 
     /// Add new contact to agenda
@@ -26,7 +31,7 @@ impl Agenda {
             return Err(AgendaError::AlreadyExists);
         }
         self.contactos.push(contact);
-        // self.storage.save(&self.contactos)?;
+        let _ = self.storage.save(&self.contactos);
         Ok(())
     }
 
@@ -46,6 +51,7 @@ impl Agenda {
                 return Err(AgendaError::IncorrectData);
             }
             *existing = updated;
+            let _ = self.storage.save(&self.contactos);
             Ok(())
         } else {
             Err(AgendaError::NotFound)
@@ -61,6 +67,7 @@ impl Agenda {
     pub fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
         if let Some(idx) = self.get_idx(name) {
             self.contactos.remove(idx);
+            let _ = self.storage.save(&self.contactos);
             Ok(())
         } else {
             Err(AgendaError::NotFound)
@@ -75,9 +82,5 @@ impl Agenda {
     /// Get total contacts
     pub fn count(&self) -> usize {
         self.contactos.len()
-    }
-
-    pub fn save(&self) -> Result<(), String> {
-        self.storage.save(&self.contactos)
     }
 }

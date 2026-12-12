@@ -14,20 +14,26 @@ fn test_contact() -> Contact {
 
 #[test]
 fn when_create_agenda_it_has_zero_contacts() {
-    let agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default())).unwrap();
     assert_eq!(agenda.count(), 0);
 }
 
 #[test]
 fn when_add_one_contact_agenda_has_one_contact() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
 }
 
 #[test]
 fn when_try_to_add_same_contact_twice_it_return_an_error() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
     assert_eq!(
@@ -38,7 +44,10 @@ fn when_try_to_add_same_contact_twice_it_return_an_error() {
 
 #[test]
 fn when_try_to_edit_a_contact_that_does_not_exist_it_return_an_error() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(
         agenda.edit(
             "a",
@@ -54,7 +63,10 @@ fn when_try_to_edit_a_contact_that_does_not_exist_it_return_an_error() {
 
 #[test]
 fn when_try_to_edit_contact_with_incorrect_name_it_return_error() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
     let contact_edit = Contact::new(
@@ -72,7 +84,10 @@ fn when_try_to_edit_contact_with_incorrect_name_it_return_error() {
 
 #[test]
 fn when_edit_contact_correctly_it_return_ok() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
     let contact_edit = Contact::new(
@@ -90,7 +105,10 @@ fn when_edit_contact_correctly_it_return_ok() {
 
 #[test]
 fn when_remove_contact_correctly_it_return_ok() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
     assert_eq!(agenda.remove_contact("Jorge"), Ok(()));
@@ -99,7 +117,10 @@ fn when_remove_contact_correctly_it_return_ok() {
 
 #[test]
 fn when_try_remove_contact_that_does_not_exist_it_return_an_error() {
-    let mut agenda = Agenda::new(Box::new(memory_storage::MemoryStorage::default()));
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
     assert_eq!(agenda.add_contact(test_contact()), Ok(()));
     assert_eq!(agenda.count(), 1);
     assert_eq!(agenda.remove_contact("Jorgex"), Err(AgendaError::NotFound));

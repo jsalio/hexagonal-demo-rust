@@ -18,9 +18,5 @@ pub fn edit_contact(agenda: &mut Agenda) {
         println!("Error: {err}");
         return;
     }
-    if let Err(err) = agenda.save() {
-        println!("Error saving contact: {err}");
-        return;
-    }
     println!("Contact edited successfully.");
 }

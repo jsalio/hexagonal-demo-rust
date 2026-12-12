@@ -1,4 +1,4 @@
-use crate::contact::Contact;
+use crate::{contact::Contact, enums::agenda_errors::StorageError};
 
 /// Persistence contract for storing and retrieving contacts.
 ///
@@ -21,5 +21,5 @@ pub trait IStorage {
     ///
     /// Returns an `Err` with a descriptive message if reading from or
     /// deserializing the underlying storage fails.
-    fn load(&self) -> Result<Vec<Contact>, String>;
+    fn load(&self) -> Result<Vec<Contact>, StorageError>;
 }

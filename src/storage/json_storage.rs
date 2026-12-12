@@ -1,7 +1,7 @@
 use serde_json;
 use std::fs::File;
 
-use crate::{contact::Contact, contract::save::IStorage};
+use crate::{contact::Contact, contract::save::IStorage, enums::agenda_errors::StorageError};
 
 pub struct JsonStorage {
     file_path: String,
@@ -19,8 +19,15 @@ impl IStorage for JsonStorage {
         serde_json::to_writer_pretty(file, data).map_err(|e| e.to_string())
     }
 
-    fn load(&self) -> Result<Vec<Contact>, String> {
-        let file = File::open(&self.file_path).map_err(|e| e.to_string())?;
-        serde_json::from_reader(file).map_err(|e| e.to_string())
+    fn load(&self) -> Result<Vec<Contact>, StorageError> {
+        let file = match File::open(&self.file_path) {
+            Ok(file) => file,
+            Err(e) => return Err(StorageError::Io(e.to_string())),
+        };
+        let contacts: Vec<Contact> = match serde_json::from_reader(file) {
+            Ok(raw) => raw,
+            Err(e) => return Err(StorageError::FormatError(e.to_string())),
+        };
+        Ok(contacts)
     }
 }

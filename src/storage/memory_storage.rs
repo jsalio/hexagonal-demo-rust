@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use crate::{contact::Contact, contract::save::IStorage};
+use crate::{contact::Contact, contract::save::IStorage, enums::agenda_errors::StorageError};
 
 #[derive(Default)]
 pub struct MemoryStorage {
@@ -8,7 +8,7 @@ pub struct MemoryStorage {
 }
 
 impl IStorage for MemoryStorage {
-    fn load(&self) -> Result<Vec<Contact>, String> {
+    fn load(&self) -> Result<Vec<Contact>, StorageError> {
         Ok(self.data.borrow().clone())
     }
 

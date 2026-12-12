@@ -21,7 +21,13 @@ fn main() {
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
 
-    let mut agenda = Agenda::new(Box::new(JsonStorage::new(FILENAME.to_string())));
+    let mut agenda = match Agenda::new(Box::new(JsonStorage::new(FILENAME.to_string()))) {
+        Ok(agenda) => agenda,
+        Err(e) => {
+            println!("Error: {:?}", e);
+            return;
+        }
+    };
 
     loop {
         print!(
