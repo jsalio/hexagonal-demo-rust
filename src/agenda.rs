@@ -30,10 +30,8 @@ impl Agenda {
     }
 
     /// Show all contacts
-    pub fn show_contact_list(&self) {
-        for contact in &self.contactos {
-            println!("{}", contact);
-        }
+    pub fn show_contact_list(&self) -> &Vec<Contact> {
+        &self.contactos
     }
 
     /// Edit contact

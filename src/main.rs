@@ -1,70 +1,22 @@
 mod agenda;
 mod contact;
 mod enums;
+mod presentation;
 mod storage;
-
 #[cfg(test)]
 mod unit_test;
 
 use agenda::Agenda;
-use contact::Contact;
+use presentation::add::new_contact;
+use presentation::edit::edit_contact;
+use presentation::list::display_list_all_contacts;
+use presentation::query::find_contact;
+use presentation::remove::delete_contact;
+use presentation::user_input::capture_user_input;
 use std::io::{Write, stdout};
 use storage::json_storage::JsonStorage;
 
-fn capture_user_input() -> String {
-    stdout().flush().expect("Failed to flush stdout");
-    let mut user_input = String::new();
-    std::io::stdin()
-        .read_line(&mut user_input)
-        .expect("Failed to read line");
-    user_input.trim().to_string()
-}
-
-fn find_contact(agenda: &Agenda) -> Result<Contact, String> {
-    print!("Enter the name of the contact to find: ");
-    let name = capture_user_input();
-    let contact = agenda.get_contact(&name);
-    if let Some(contact) = contact {
-        return Ok(contact.clone());
-    }
-    Err(String::from("Contact not found"))
-}
-
-fn new_contact() -> Contact {
-    print!("Enter your name: ");
-    let name = capture_user_input();
-    print!("Enter your phone number: ");
-    let phone_number = capture_user_input();
-    print!("Enter your email: ");
-    let email = capture_user_input();
-    Contact::new(name, phone_number, email)
-}
-
-fn edit_contact(agenda: &Agenda) -> Result<Contact, String> {
-    print!("Enter the name of the contact to edit: ");
-    let name = capture_user_input();
-    if agenda.get_contact(&name).is_none() {
-        return Err(String::from("Contact not found"));
-    }
-    print!("Enter the new phone number: ");
-    let phone_number = capture_user_input();
-    print!("Enter the new email: ");
-    let email = capture_user_input();
-    Ok(Contact::new(name, phone_number, email))
-}
-
-fn delete_contact(agenda: &Agenda) -> Result<Contact, String> {
-    print!("Enter the name of the contact to delete: ");
-    let name = capture_user_input();
-    if agenda.get_contact(&name).is_none() {
-        return Err(String::from("Contact not found"));
-    }
-
-    Ok(Contact::new(name, "".to_string(), "".to_string()))
-}
-
 fn main() {
-    const ZERO: usize = 0;
     const FILENAME: &str = "data.json";
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
@@ -105,13 +57,7 @@ fn main() {
                     println!("Error: {}", err);
                 }
             }
-            "4" => {
-                if agenda.count() > ZERO {
-                    agenda.show_contact_list();
-                } else {
-                    println!("Empty agenda");
-                }
-            }
+            "4" => display_list_all_contacts(&agenda),
             "5" => match find_contact(&agenda) {
                 Ok(contact) => {
                     println!("Contact found: {:?}", contact);
