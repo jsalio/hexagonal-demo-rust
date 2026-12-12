@@ -78,7 +78,7 @@ impl Agenda {
         self.contactos.len()
     }
 
-    pub fn save(&self) -> Option<()> {
+    pub fn save(&self) -> Result<(), String> {
         self.storage.save(&self.contactos)
     }
 }

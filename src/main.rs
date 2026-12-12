@@ -120,10 +120,10 @@ fn main() {
                     println!("Error: {}", err);
                 }
             },
-            "6" => {
-                agenda.save();
-                break;
-            }
+            "6" => match agenda.save() {
+                Ok(_) => break,
+                Err(err) => println!("Error: {}", err),
+            },
             _ => {
                 println!("empty");
             }

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use crate::contact::Contact;
 use crate::storage::json_storage::JsonStorage;
+use crate::storage::memory_storage::MemoryStorage;
 use crate::storage::save::IStorage;
 struct TempFile(PathBuf);
 
@@ -58,7 +59,7 @@ fn when_save_and_load_contacts_it_returns_same_contacts() {
     let storage = JsonStorage::new(temp.path_str());
     let expected = sample_contacts();
 
-    assert_eq!(storage.save(&expected), None);
+    assert_eq!(storage.save(&expected), Ok(()));
 
     let loaded = storage.load().expect("Should load saved contacts");
     assert_contacts_eq(&loaded, &expected);
@@ -70,7 +71,7 @@ fn when_save_empty_list_and_load_it_returns_empty_vec() {
     let storage = JsonStorage::new(temp.path_str());
     let empty: Vec<Contact> = Vec::new();
 
-    assert_eq!(storage.save(&empty), None);
+    assert_eq!(storage.save(&empty), Ok(()));
 
     let loaded = storage.load().expect("Should load empty contact list");
     assert!(loaded.is_empty());
@@ -81,14 +82,14 @@ fn when_save_twice_to_same_file_it_overwrites_previous_data() {
     let temp = TempFile::new("overwrite");
     let storage = JsonStorage::new(temp.path_str());
 
-    assert_eq!(storage.save(&sample_contacts()), None);
+    assert_eq!(storage.save(&sample_contacts()), Ok(()));
 
     let updated = vec![Contact::new(
         String::from("Carlos"),
         String::from("555555555"),
         String::from("carlos@mail.com"),
     )];
-    assert_eq!(storage.save(&updated), None);
+    assert_eq!(storage.save(&updated), Ok(()));
 
     let loaded = storage.load().expect("Should load overwritten contacts");
     assert_contacts_eq(&loaded, &updated);
@@ -121,8 +122,7 @@ fn when_load_json_with_wrong_schema_it_returns_error() {
 }
 
 #[test]
-#[should_panic]
-fn when_save_to_invalid_path_it_panics() {
+fn when_save_to_invalid_path_it_returns_error() {
     let invalid_path = std::env::temp_dir()
         .join("mini_agend_non_existent_dir_12345")
         .join("contacts.json")
@@ -130,5 +130,20 @@ fn when_save_to_invalid_path_it_panics() {
         .into_owned();
     let storage = JsonStorage::new(invalid_path);
 
-    let _ = storage.save(&sample_contacts());
+    assert!(storage.save(&sample_contacts()).is_err());
+}
+
+#[test]
+fn when_save_and_load_it_returns_some_contacts() {
+    let storage = MemoryStorage::default();
+    let contacts = vec![Contact::new(
+        "Ana".into(),
+        "123".into(),
+        "a@mail.com".into(),
+    )];
+
+    assert_eq!(storage.save(&contacts), Ok(()));
+    let loaded = storage.load().unwrap();
+
+    assert_eq!(loaded, contacts);
 }
