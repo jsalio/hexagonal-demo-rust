@@ -13,7 +13,7 @@ pub trait IStorage {
     ///
     /// Returns an `Err` with a descriptive message if serialization or writing
     /// to the underlying storage fails.
-    fn save(&self, contacts: &[Contact]) -> Result<(), String>;
+    fn save(&self, contacts: &[Contact]) -> Result<(), StorageError>;
 
     /// Loads all [`Contact`] items from the storage backend.
     ///

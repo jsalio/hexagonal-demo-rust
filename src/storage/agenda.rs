@@ -30,8 +30,10 @@ impl Agenda {
         {
             return Err(AgendaError::AlreadyExists);
         }
-        self.contactos.push(contact);
-        let _ = self.storage.save(&self.contactos);
+        let mut updated = self.contactos.clone();
+        updated.push(contact);
+        self.storage.save(&updated)?;
+        self.contactos = updated;
         Ok(())
     }
 
@@ -42,20 +44,15 @@ impl Agenda {
 
     /// Edit contact
     pub fn edit(&mut self, name: &str, updated: Contact) -> Result<(), AgendaError> {
-        if let Some(existing) = self
-            .contactos
-            .iter_mut()
-            .find(|iter_contact| iter_contact.name == name)
-        {
-            if existing.name != updated.name {
-                return Err(AgendaError::IncorrectData);
-            }
-            *existing = updated;
-            let _ = self.storage.save(&self.contactos);
-            Ok(())
-        } else {
-            Err(AgendaError::NotFound)
+        let idx = self.get_idx(name).ok_or(AgendaError::NotFound)?;
+        if name != updated.name {
+            return Err(AgendaError::IncorrectData);
         }
+        let mut new_list = self.contactos.clone();
+        new_list[idx] = updated;
+        self.storage.save(&new_list)?;
+        self.contactos = new_list;
+        Ok(())
     }
 
     fn get_idx(&self, name: &str) -> Option<usize> {
@@ -66,8 +63,10 @@ impl Agenda {
 
     pub fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
         if let Some(idx) = self.get_idx(name) {
-            self.contactos.remove(idx);
-            let _ = self.storage.save(&self.contactos);
+            let mut updated = self.contactos.clone();
+            updated.remove(idx);
+            self.storage.save(&updated)?;
+            self.contactos = updated;
             Ok(())
         } else {
             Err(AgendaError::NotFound)

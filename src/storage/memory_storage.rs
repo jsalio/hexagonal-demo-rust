@@ -12,7 +12,7 @@ impl IStorage for MemoryStorage {
         Ok(self.data.borrow().clone())
     }
 
-    fn save(&self, contacts: &[Contact]) -> Result<(), String> {
+    fn save(&self, contacts: &[Contact]) -> Result<(), StorageError> {
         *self.data.borrow_mut() = contacts.to_vec();
         Ok(())
     }
