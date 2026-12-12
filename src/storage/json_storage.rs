@@ -22,6 +22,9 @@ impl IStorage for JsonStorage {
     fn load(&self) -> Result<Vec<Contact>, StorageError> {
         let file = match File::open(&self.file_path) {
             Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err(StorageError::NotFound);
+            }
             Err(e) => return Err(StorageError::Io(e.to_string())),
         };
         let contacts: Vec<Contact> = match serde_json::from_reader(file) {

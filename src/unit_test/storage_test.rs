@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use crate::contact::Contact;
 use crate::contract::save::IStorage;
+use crate::enums::agenda_errors::StorageError;
 use crate::storage::json_storage::JsonStorage;
 use crate::storage::memory_storage::MemoryStorage;
 struct TempFile(PathBuf);
@@ -100,7 +101,7 @@ fn when_load_non_existent_file_it_returns_error() {
     let temp = TempFile::new("non_existent");
     let storage = JsonStorage::new(temp.path_str());
 
-    assert!(storage.load().is_err());
+    assert_eq!(storage.load(), Err(StorageError::NotFound));
 }
 
 #[test]
