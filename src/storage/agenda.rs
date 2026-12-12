@@ -1,6 +1,6 @@
 use crate::contact::Contact;
+use crate::contract::save::IStorage;
 use crate::enums::agenda_errors::AgendaError;
-use crate::storage::save::IStorage;
 
 /// Struct to save contacts
 pub struct Agenda {

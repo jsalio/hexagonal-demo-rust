@@ -2,9 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::contact::Contact;
+use crate::contract::save::IStorage;
 use crate::storage::json_storage::JsonStorage;
 use crate::storage::memory_storage::MemoryStorage;
-use crate::storage::save::IStorage;
 struct TempFile(PathBuf);
 
 impl TempFile {

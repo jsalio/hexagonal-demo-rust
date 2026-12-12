@@ -1,12 +1,11 @@
-mod agenda;
 mod contact;
+mod contract;
 mod enums;
 mod presentation;
 mod storage;
 #[cfg(test)]
 mod unit_test;
 
-use agenda::Agenda;
 use presentation::add::new_contact;
 use presentation::edit::edit_contact;
 use presentation::list::display_list_all_contacts;
@@ -14,6 +13,7 @@ use presentation::query::find_contact;
 use presentation::remove::delete_contact;
 use presentation::user_input::capture_user_input;
 use std::io::{Write, stdout};
+use storage::agenda::Agenda;
 use storage::json_storage::JsonStorage;
 
 fn main() {

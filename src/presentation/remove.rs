@@ -1,4 +1,4 @@
-use crate::{agenda::Agenda, presentation::user_input::capture_user_input};
+use crate::{presentation::user_input::capture_user_input, storage::agenda::Agenda};
 
 pub fn delete_contact(agenda: &mut Agenda) {
     print!("Enter the name of the contact to delete: ");

@@ -1,5 +1,6 @@
 use crate::{
-    agenda::Agenda, contact::Contact, enums::agenda_errors::AgendaError, storage::memory_storage,
+    contact::Contact, enums::agenda_errors::AgendaError, storage::agenda::Agenda,
+    storage::memory_storage,
 };
 
 const DEFAULT_MAIL: &str = "original@mail.com";

@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use crate::{contact::Contact, storage::save::IStorage};
+use crate::{contact::Contact, contract::save::IStorage};
 
 #[derive(Default)]
 pub struct MemoryStorage {

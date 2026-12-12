@@ -1,4 +1,6 @@
-use crate::{agenda::Agenda, contact::Contact, presentation::user_input::capture_user_input};
+use crate::{
+    contact::Contact, presentation::user_input::capture_user_input, storage::agenda::Agenda,
+};
 
 pub fn edit_contact(agenda: &mut Agenda) {
     print!("Enter the name of the contact to edit: ");

@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-/// Struct to save contacts
+/// Represents a single contact with name, phone number, and email address.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
 pub struct Contact {
     /// Name of contact

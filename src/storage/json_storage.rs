@@ -1,8 +1,7 @@
 use serde_json;
 use std::fs::File;
 
-use crate::contact::Contact;
-use crate::storage::save::IStorage;
+use crate::{contact::Contact, contract::save::IStorage};
 
 pub struct JsonStorage {
     file_path: String,
