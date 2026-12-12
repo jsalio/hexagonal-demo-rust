@@ -31,47 +31,17 @@ fn main() {
         stdout().flush().expect("Failed to flush stdout");
         let user_input = capture_user_input();
         match user_input.as_str() {
-            "1" => {
-                if let Err(err) = agenda.add_contact(new_contact()) {
-                    println!("Error: {}", err);
-                }
-            }
-            "2" => {
-                let contact_to_update = edit_contact(&agenda);
-                if let Ok(contact) = contact_to_update {
-                    if let Err(err) = agenda.edit(&contact.name, contact.clone()) {
-                        println!("Error: {}", err);
-                    }
-                } else {
-                    println!("Error: {}", contact_to_update.err().unwrap());
-                }
-            }
-            "3" => {
-                let contact_target = delete_contact(&agenda);
-                if let Err(err) = contact_target.clone() {
-                    println!("Error: {}", err);
-                    continue;
-                }
-                let contact = contact_target.unwrap();
-                if let Err(err) = agenda.remove_contact(&contact.name) {
-                    println!("Error: {}", err);
-                }
-            }
+            "1" => new_contact(&mut agenda),
+            "2" => edit_contact(&mut agenda),
+            "3" => delete_contact(&mut agenda),
             "4" => display_list_all_contacts(&agenda),
-            "5" => match find_contact(&agenda) {
-                Ok(contact) => {
-                    println!("Contact found: {:?}", contact);
-                }
-                Err(err) => {
-                    println!("Error: {}", err);
-                }
-            },
-            "6" => match agenda.save() {
-                Ok(_) => break,
-                Err(err) => println!("Error: {}", err),
-            },
+            "5" => find_contact(&agenda),
+            "6" => {
+                println!("!!Adios!!");
+                break;
+            }
             _ => {
-                println!("empty");
+                println!("Opcion no valida.");
             }
         }
     }

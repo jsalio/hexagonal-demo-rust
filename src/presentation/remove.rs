@@ -1,11 +1,15 @@
-use crate::{agenda::Agenda, contact::Contact, presentation::user_input::capture_user_input};
+use crate::{agenda::Agenda, presentation::user_input::capture_user_input};
 
-pub fn delete_contact(agenda: &Agenda) -> Result<Contact, String> {
+pub fn delete_contact(agenda: &mut Agenda) {
     print!("Enter the name of the contact to delete: ");
     let name = capture_user_input();
-    if agenda.get_contact(&name).is_none() {
-        return Err(String::from("Contact not found"));
+    if let Err(err) = agenda.remove_contact(&name) {
+        println!("Error: {}", err);
+        return;
     }
-
-    Ok(Contact::new(name, "".to_string(), "".to_string()))
+    if let Err(err) = agenda.save() {
+        println!("Error saving changes: {err}");
+        return;
+    }
+    println!("Contact deleted successfully.");
 }
