@@ -1,5 +1,4 @@
 use crate::{
-    application::ports::agenda_repository::AgendaRespository,
     application::use_cases::contact::edit::{EditContact, EditContactUseCase},
     infrastructure::repository::agenda::Agenda,
     presentation::user_input::capture_user_input,
@@ -8,10 +7,6 @@ use crate::{
 pub fn edit_contact(agenda: &mut Agenda) {
     print!("Enter the name of the contact to edit: ");
     let name = capture_user_input();
-    if agenda.get_contact(&name).is_none() {
-        println!("Contact not found");
-        return;
-    }
     print!("Enter the new phone number: ");
     let phone_number = capture_user_input();
     print!("Enter the new email: ");
