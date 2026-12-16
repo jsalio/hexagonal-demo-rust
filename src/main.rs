@@ -7,7 +7,6 @@ mod storage;
 mod unit_test;
 mod use_case;
 
-use dotenvy::dotenv;
 use presentation::add::new_contact;
 use presentation::edit::edit_contact;
 use presentation::list::display_list_all_contacts;
