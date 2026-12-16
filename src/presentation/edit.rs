@@ -1,6 +1,8 @@
 use crate::{
-    contact::Contact, contract::contact_repository::AgendaRespository,
-    presentation::user_input::capture_user_input, storage::agenda::Agenda,
+    contract::contact_repository::AgendaRespository,
+    presentation::user_input::capture_user_input,
+    storage::agenda::Agenda,
+    use_case::contact::edit_contact::{EditContact, EditContactUseCase},
 };
 
 pub fn edit_contact(agenda: &mut Agenda) {
@@ -14,10 +16,9 @@ pub fn edit_contact(agenda: &mut Agenda) {
     let phone_number = capture_user_input();
     print!("Enter the new email: ");
     let email = capture_user_input();
-    let target_contact = Contact::new(name.clone(), phone_number, email);
-    if let Err(err) = agenda.edit(&name, target_contact) {
-        println!("Error: {err}");
-        return;
+    let mut use_case = EditContact::new(name, phone_number, email, agenda);
+    match use_case.execute() {
+        Ok(_) => println!("Contact edited successfully."),
+        Err(err) => println!("{err}"),
     }
-    println!("Contact edited successfully.");
 }

@@ -3,7 +3,7 @@ use crate::contract::contact_repository::AgendaRespository;
 use crate::enums::agenda_errors::{AgendaError, StorageError};
 use crate::storage::agenda::Agenda;
 use crate::unit_test::stub_storage::StubStorage;
-use crate::use_case::create_contact::{CreateContact, CreateContactUseCase};
+use crate::use_case::contact::create_contact::{CreateContact, CreateContactUseCase};
 
 fn jorge() -> Contact {
     Contact::new("Jorge".into(), "111".into(), "jorge@mail.com".into())
