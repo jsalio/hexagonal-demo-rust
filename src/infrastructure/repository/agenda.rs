@@ -34,13 +34,6 @@ impl Agenda {
 impl AgendaRespository for Agenda {
     /// Add new contact to agenda
     fn add_contact(&mut self, contact: Contact) -> Result<(), AgendaError> {
-        // if self
-        //     .contactos
-        //     .iter()
-        //     .any(|current| current.name == contact.name)
-        // {
-        //     return Err(AgendaError::AlreadyExists);
-        // }
         let mut updated = self.contactos.clone();
         updated.push(contact);
         self.storage.save(&updated)?;
