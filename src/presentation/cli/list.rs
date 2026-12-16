@@ -1,9 +1,9 @@
-use crate::{
-    application::use_cases::contact::list::{ListContacts, ListContactsUseCase},
-    infrastructure::repository::agenda::Agenda,
+use crate::application::{
+    ports::agenda_repository::AgendaRespository,
+    use_cases::contact::list::{ListContacts, ListContactsUseCase},
 };
 
-pub fn display_list_all_contacts(agenda: &Agenda) {
+pub fn display_list_all_contacts(agenda: &dyn AgendaRespository) {
     let use_case = ListContacts::new(agenda);
     let contacts = use_case.execute();
     if contacts.is_empty() {

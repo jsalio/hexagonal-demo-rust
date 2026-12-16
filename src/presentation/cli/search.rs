@@ -1,10 +1,12 @@
 use crate::{
-    application::use_cases::contact::search::{SearchContacts, SearchContactsUseCase},
-    infrastructure::repository::agenda::Agenda,
-    presentation::user_input::capture_user_input,
+    application::{
+        ports::agenda_repository::AgendaRespository,
+        use_cases::contact::search::{SearchContacts, SearchContactsUseCase},
+    },
+    presentation::cli::user_input::capture_user_input,
 };
 
-pub fn find_contact(agenda: &Agenda) {
+pub fn find_contact(agenda: &dyn AgendaRespository) {
     print!("Enter a name (or part of it) to search: ");
     let query = capture_user_input();
     let results = SearchContacts::new(query.clone(), agenda).execute();

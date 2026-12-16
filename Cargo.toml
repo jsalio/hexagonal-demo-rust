@@ -3,7 +3,13 @@ name = "mini_agend"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["tui"]
+tui = ["dep:ratatui", "dep:crossterm"]
+
 [dependencies]
+crossterm = { version = "0.29.0", optional = true }
+ratatui = { version = "0.30.2", optional = true }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

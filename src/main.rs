@@ -34,5 +34,5 @@ fn main() {
         }
     };
 
-    presentation::cli::run(&mut agenda);
+    presentation::run(&mut agenda);
 }

@@ -1,13 +1,21 @@
+mod add;
+mod edit;
+mod list;
+mod remove;
+mod search;
+mod user_input;
+
 use std::io::{Write, stdout};
 
 use crate::application::ports::agenda_repository::AgendaRespository;
-use crate::infrastructure::repository::agenda::Agenda;
-use crate::presentation::{
-    add::new_contact, edit::edit_contact, list::display_list_all_contacts, remove::delete_contact,
-    search::find_contact, user_input::capture_user_input,
-};
+use add::new_contact;
+use edit::edit_contact;
+use list::display_list_all_contacts;
+use remove::delete_contact;
+use search::find_contact;
+use user_input::capture_user_input;
 
-pub fn run(agenda: &mut Agenda) {
+pub fn run(agenda: &mut dyn AgendaRespository) {
     loop {
         print!(
             "Agenda V0.1 (total contacts {}) \n1.Add contact\n2.Edit contact\n3.Delete contact\n4.Show contact list\n5.Search contact\n6.Exit\nEnter your option: ",

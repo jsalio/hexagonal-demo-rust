@@ -1,10 +1,12 @@
 use crate::{
-    application::use_cases::contact::edit::{EditContact, EditContactUseCase},
-    infrastructure::repository::agenda::Agenda,
-    presentation::user_input::capture_user_input,
+    application::{
+        ports::agenda_repository::AgendaRespository,
+        use_cases::contact::edit::{EditContact, EditContactUseCase},
+    },
+    presentation::cli::user_input::capture_user_input,
 };
 
-pub fn edit_contact(agenda: &mut Agenda) {
+pub fn edit_contact(agenda: &mut dyn AgendaRespository) {
     print!("Enter the name of the contact to edit: ");
     let name = capture_user_input();
     print!("Enter the new phone number: ");

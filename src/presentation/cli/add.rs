@@ -1,10 +1,12 @@
 use crate::{
-    application::use_cases::contact::create::{CreateContact, CreateContactUseCase},
-    infrastructure::repository::agenda::Agenda,
-    presentation::user_input::capture_user_input,
+    application::{
+        ports::agenda_repository::AgendaRespository,
+        use_cases::contact::create::{CreateContact, CreateContactUseCase},
+    },
+    presentation::cli::user_input::capture_user_input,
 };
 
-pub fn new_contact(agenda: &mut Agenda) {
+pub fn new_contact(agenda: &mut dyn AgendaRespository) {
     print!("Enter your name: ");
     let name = capture_user_input();
     print!("Enter your phone number: ");
