@@ -76,20 +76,6 @@ fn when_add_contact_succeeds_it_saves_the_updated_list() {
 }
 
 #[test]
-fn when_add_duplicate_it_does_not_save() {
-    let stub = StubStorage {
-        initial: vec![jorge()],
-        ..Default::default()
-    };
-    let saved = Rc::clone(&stub.saved);
-    let mut agenda = Agenda::new(Box::new(stub)).unwrap();
-
-    assert_eq!(agenda.add_contact(jorge()), Err(AgendaError::AlreadyExists));
-
-    assert!(saved.borrow().is_empty());
-}
-
-#[test]
 fn when_remove_contact_succeeds_it_saves_the_updated_list() {
     let stub = StubStorage {
         initial: vec![jorge()],

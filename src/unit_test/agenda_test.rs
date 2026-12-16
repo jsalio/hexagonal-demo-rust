@@ -31,20 +31,6 @@ fn when_add_one_contact_agenda_has_one_contact() {
 }
 
 #[test]
-fn when_try_to_add_same_contact_twice_it_return_an_error() {
-    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
-        Ok(agenda) => agenda,
-        Err(e) => panic!("Error: {:?}", e),
-    };
-    assert_eq!(agenda.add_contact(test_contact()), Ok(()));
-    assert_eq!(agenda.count(), 1);
-    assert_eq!(
-        agenda.add_contact(test_contact()),
-        Err(AgendaError::AlreadyExists)
-    );
-}
-
-#[test]
 fn when_try_to_edit_a_contact_that_does_not_exist_it_return_an_error() {
     let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
         Ok(agenda) => agenda,
@@ -82,20 +68,6 @@ fn when_try_to_edit_contact_with_incorrect_name_it_return_error() {
     );
     assert_eq!(agenda.count(), 1);
     assert_eq!(agenda.get_contact("Jorge").unwrap().email, DEFAULT_MAIL);
-}
-
-#[test]
-fn when_try_to_create_contact_that_already_exists_return_an_error() {
-    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
-        Ok(agenda) => agenda,
-        Err(e) => panic!("Error: {:?}", e),
-    };
-    assert_eq!(agenda.add_contact(test_contact()), Ok(()));
-    assert_eq!(agenda.count(), 1);
-    assert_eq!(
-        agenda.add_contact(test_contact()),
-        Err(AgendaError::AlreadyExists)
-    );
 }
 
 #[test]

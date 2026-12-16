@@ -45,4 +45,7 @@ pub trait AgendaRespository {
 
     /// Returns the internal position of the contact matching `name`, if present.
     fn get_idx(&self, name: &str) -> Option<usize>;
+
+    /// Returns true if a contact with the given `name` exists in the repository.
+    fn exists(&self, name: &str) -> bool;
 }

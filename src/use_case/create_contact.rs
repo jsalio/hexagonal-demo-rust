@@ -50,7 +50,7 @@ impl<'a> CreateContact<'a> {
         if self.contact.email.trim().is_empty() {
             return Err("Email is empty".to_string());
         }
-        if (self.agenda_repository.get_contact(&self.contact.name)).is_some() {
+        if self.agenda_repository.exists(&self.contact.name) {
             return Err("Contact already exists".to_string());
         }
         Ok(())
