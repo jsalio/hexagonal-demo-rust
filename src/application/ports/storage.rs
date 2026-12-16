@@ -5,7 +5,7 @@ use crate::{domain::contact::Contact, domain::error::StorageError};
 /// Implementations can target different backends (for example, JSON files or
 /// in-memory storage) while keeping [`Agenda`](crate::infrastructure::repository::agenda::Agenda) decoupled
 /// from storage details.
-pub trait IStorage {
+pub trait IStorage: Send {
     /// Saves the given slice of [`Contact`] items to the storage backend,
     /// replacing any previously persisted data.
     ///

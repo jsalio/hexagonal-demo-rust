@@ -34,7 +34,7 @@ fn when_the_contact_exists_it_is_removed_and_the_others_are_kept() {
 
     assert_eq!(result, Ok(()));
     assert_eq!(agenda.contacts(), [ana()]);
-    assert_eq!(saved.borrow().last(), Some(&vec![ana()]));
+    assert_eq!(saved.lock().unwrap().last(), Some(&vec![ana()]));
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn when_the_contact_does_not_exist_it_returns_not_found_and_saves_nothing() {
 
     assert_eq!(result, Err(AgendaError::NotFound));
     assert_eq!(agenda.count(), 2);
-    assert!(saved.borrow().is_empty());
+    assert!(saved.lock().unwrap().is_empty());
 }
 
 #[test]

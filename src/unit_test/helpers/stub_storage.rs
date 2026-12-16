@@ -1,5 +1,4 @@
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use crate::application::ports::storage::IStorage;
 use crate::domain::contact::Contact;
@@ -13,7 +12,7 @@ pub struct StubStorage {
     pub load_error: Option<StorageError>,
     pub save_error: Option<StorageError>,
     /// Every list received by a successful `save` (shared so tests can inspect it).
-    pub saved: Rc<RefCell<Vec<Vec<Contact>>>>,
+    pub saved: Arc<Mutex<Vec<Vec<Contact>>>>, //Mutex<RefCell<Vec<Vec<Contact>>>>,
 }
 
 impl IStorage for StubStorage {
@@ -28,7 +27,7 @@ impl IStorage for StubStorage {
         if let Some(error) = &self.save_error {
             return Err(error.clone());
         }
-        self.saved.borrow_mut().push(contacts.to_vec());
+        self.saved.lock().unwrap().push(contacts.to_vec());
         Ok(())
     }
 }

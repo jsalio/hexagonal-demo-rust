@@ -72,7 +72,7 @@ fn when_the_contact_already_exists_it_returns_an_error_and_does_not_add_it() {
 
     assert_eq!(result, Err(AgendaError::AlreadyExists));
     assert_eq!(agenda.count(), 1);
-    assert!(saved.borrow().is_empty());
+    assert!(saved.lock().unwrap().is_empty());
 }
 
 #[test]

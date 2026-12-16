@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::application::ports::agenda_repository::AgendaRespository;
 use crate::domain::contact::Contact;
 use crate::domain::error::{AgendaError, StorageError};
@@ -66,13 +64,13 @@ fn when_storage_io_fails_agenda_creation_fails() {
 #[test]
 fn when_add_contact_succeeds_it_saves_the_updated_list() {
     let stub = StubStorage::default();
-    let saved = Rc::clone(&stub.saved);
+    let saved = stub.saved.clone();
     let mut agenda = Agenda::new(Box::new(stub)).unwrap();
 
     assert_eq!(agenda.add_contact(jorge()), Ok(()));
 
-    assert_eq!(saved.borrow().len(), 1);
-    assert_eq!(saved.borrow()[0], vec![jorge()]);
+    assert_eq!(saved.lock().unwrap().len(), 1);
+    assert_eq!(saved.lock().unwrap()[0], vec![jorge()]);
 }
 
 #[test]
@@ -81,13 +79,13 @@ fn when_remove_contact_succeeds_it_saves_the_updated_list() {
         initial: vec![jorge()],
         ..Default::default()
     };
-    let saved = Rc::clone(&stub.saved);
+    let saved = stub.saved.clone();
     let mut agenda = Agenda::new(Box::new(stub)).unwrap();
 
     assert_eq!(agenda.remove_contact("Jorge"), Ok(()));
 
-    assert_eq!(saved.borrow().len(), 1);
-    assert!(saved.borrow()[0].is_empty());
+    assert_eq!(saved.lock().unwrap().len(), 1);
+    assert!(saved.lock().unwrap()[0].is_empty());
 }
 
 #[test]
@@ -96,14 +94,14 @@ fn when_edit_contact_succeeds_it_saves_the_updated_list() {
         initial: vec![jorge()],
         ..Default::default()
     };
-    let saved = Rc::clone(&stub.saved);
+    let saved = stub.saved.clone();
     let mut agenda = Agenda::new(Box::new(stub)).unwrap();
     let edited = Contact::new("Jorge".into(), "999".into(), "new@mail.com".into());
 
     assert_eq!(agenda.edit("Jorge", edited.clone()), Ok(()));
 
-    assert_eq!(saved.borrow().len(), 1);
-    assert_eq!(saved.borrow()[0], vec![edited]);
+    assert_eq!(saved.lock().unwrap().len(), 1);
+    assert_eq!(saved.lock().unwrap()[0], vec![edited]);
 }
 
 // ---------- failed save keeps memory unchanged ----------

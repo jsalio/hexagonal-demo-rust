@@ -30,7 +30,7 @@ fn when_data_is_valid_the_contact_is_updated_and_returned() {
 
     assert_eq!(result, Ok(updated.clone()));
     assert_eq!(agenda.get_contact("Jorge"), Some(&updated));
-    assert_eq!(saved.borrow().len(), 1);
+    assert_eq!(saved.lock().unwrap().len(), 1);
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn when_the_contact_does_not_exist_it_returns_not_found_and_saves_nothing() {
     let result = edit(&mut agenda, "Luis", "222", "new@mail.com");
 
     assert_eq!(result, Err(AgendaError::NotFound));
-    assert!(saved.borrow().is_empty());
+    assert!(saved.lock().unwrap().is_empty());
 }
 
 #[test]
