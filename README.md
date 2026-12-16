@@ -80,7 +80,14 @@ STORAGE=json cargo run
 
 ### Variables de entorno (`env.sample`)
 
-El archivo `env.sample` lista las variables soportadas (`STORAGE`, `UI`) con sus valores por defecto. Para usarlo:
+El archivo `env.sample` lista las variables soportadas y los únicos valores que el código reconoce:
+
+| Variable  | Valor reconocido | Efecto                                                                 |
+|-----------|------------------|------------------------------------------------------------------------|
+| `STORAGE` | `json`           | Usa JSON; cualquier otro valor o ausencia usa SQLite (ambos en `agenda.db`). |
+| `UI`      | `cli`            | Usa la CLI; cualquier otro valor o ausencia usa la TUI. Se ignora sin la feature `tui`. `--cli` tiene prioridad. |
+
+Para usarlo:
 
 ```bash
 cp env.sample .env
