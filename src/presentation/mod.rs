@@ -17,8 +17,8 @@ pub enum PresentationMode {
 }
 
 impl PresentationMode {
-    /// Resolves the presentation mode from CLI arguments (`--cli` / `--tui`)
-    /// or the `UI` environment variable (`cli` / `tui`).
+    /// Resolves the presentation mode from CLI arguments (`--cli`)
+    /// or the `UI` environment variable (`UI=cli`; any other value selects the TUI).
     pub fn from_env_and_args() -> Self {
         let has_cli_arg = env::args().any(|arg| arg == "--cli");
         if has_cli_arg {
