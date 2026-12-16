@@ -78,6 +78,19 @@ Por defecto usa **SQLite** en `agenda.db`. Puedes cambiar a **JSON** con:
 STORAGE=json cargo run
 ```
 
+### Variables de entorno (`env.sample`)
+
+El archivo `env.sample` lista las variables soportadas (`STORAGE`, `UI`) con sus valores por defecto. Para usarlo:
+
+```bash
+cp env.sample .env
+# edita .env y luego expórtalo en tu shell (la app no carga .env por sí sola):
+set -a; source .env; set +a
+cargo run
+```
+
+`.env` está en `.gitignore`; solo `env.sample` se versiona.
+
 ---
 
 ## Atajos en la TUI (`ratatui`)
