@@ -18,8 +18,9 @@ pub trait CreateContactUseCase {
     ///
     /// # Errors
     ///
-    /// Returns an `Err(String)` if the contact data fails validation.
-    fn execute(&mut self) -> Result<Contact, String>;
+    /// Returns an `Err(AgendaError)` if the contact data fails validation or the
+    /// repository cannot store the contact.
+    fn execute(&mut self) -> Result<Contact, AgendaError>;
 }
 
 impl<'a> CreateContact<'a> {
@@ -40,16 +41,17 @@ impl<'a> CreateContact<'a> {
     ///
     /// # Errors
     ///
-    /// Returns an `Err(String)` describing the first empty field found.
+    /// Returns the [`AgendaError`] for the first empty field found, or
+    /// [`AgendaError::AlreadyExists`] if a contact with the same name exists.
     fn is_valid_request(&self) -> Result<(), AgendaError> {
         if self.contact.name.trim().is_empty() {
-            return Err(AgendaError::NameIsEMpty);
+            return Err(AgendaError::NameIsEmpty);
         }
         if self.contact.phone_number.trim().is_empty() {
-            return Err(AgendaError::PhoneIsEMpty);
+            return Err(AgendaError::PhoneIsEmpty);
         }
         if self.contact.email.trim().is_empty() {
-            return Err(AgendaError::EmailIsEMpty);
+            return Err(AgendaError::EmailIsEmpty);
         }
         if self.agenda_repository.exists(&self.contact.name) {
             return Err(AgendaError::AlreadyExists);
@@ -63,16 +65,14 @@ impl<'a> CreateContactUseCase for CreateContact<'a> {
     ///
     /// # Errors
     ///
-    /// Returns an `Err(String)` if [`Self::is_valid_request`] fails.
-    fn execute(&mut self) -> Result<Contact, String> {
+    /// Returns an `Err(AgendaError)` if [`Self::is_valid_request`] fails.
+    fn execute(&mut self) -> Result<Contact, AgendaError> {
         match self.is_valid_request() {
             Ok(()) => {
-                self.agenda_repository
-                    .add_contact(self.contact.clone())
-                    .map_err(|err| err.to_string())?;
+                self.agenda_repository.add_contact(self.contact.clone())?;
                 Ok(self.contact.clone())
             }
-            Err(err) => Err(err.to_string()),
+            Err(err) => Err(err),
         }
     }
 }

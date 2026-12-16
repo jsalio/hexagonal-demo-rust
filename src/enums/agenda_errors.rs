@@ -11,9 +11,9 @@ pub enum AgendaError {
     IncorrectData,
     AlreadyExists,
     Storage(StorageError),
-    PhoneIsEMpty,
-    EmailIsEMpty,
-    NameIsEMpty,
+    PhoneIsEmpty,
+    EmailIsEmpty,
+    NameIsEmpty,
 }
 
 impl From<StorageError> for AgendaError {
@@ -28,9 +28,9 @@ impl std::fmt::Display for AgendaError {
             AgendaError::NotFound => write!(f, "Contact not found"),
             AgendaError::IncorrectData => write!(f, "Cannot edit the contact name"),
             AgendaError::AlreadyExists => write!(f, "Contact already exists"),
-            AgendaError::PhoneIsEMpty => write!(f, "Phone is empty"),
-            AgendaError::EmailIsEMpty => write!(f, "Email is empty"),
-            AgendaError::NameIsEMpty => write!(f, "Name is empty"),
+            AgendaError::PhoneIsEmpty => write!(f, "Phone is empty"),
+            AgendaError::EmailIsEmpty => write!(f, "Email is empty"),
+            AgendaError::NameIsEmpty => write!(f, "Name is empty"),
             AgendaError::Storage(StorageError::NotFound) => write!(f, "File not found"),
             AgendaError::Storage(StorageError::Io(msg)) => {
                 write!(f, "Could not access storage: {msg}")
