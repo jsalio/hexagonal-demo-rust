@@ -1,6 +1,8 @@
 use crate::{
-    contact::Contact, enums::agenda_errors::AgendaError, storage::agenda::Agenda,
-    storage::memory_storage,
+    contact::Contact,
+    contract::contact_repository::AgendaRespository,
+    enums::agenda_errors::AgendaError,
+    storage::{agenda::Agenda, memory_storage},
 };
 
 const DEFAULT_MAIL: &str = "original@mail.com";
@@ -80,6 +82,20 @@ fn when_try_to_edit_contact_with_incorrect_name_it_return_error() {
     );
     assert_eq!(agenda.count(), 1);
     assert_eq!(agenda.get_contact("Jorge").unwrap().email, DEFAULT_MAIL);
+}
+
+#[test]
+fn when_try_to_create_contact_that_already_exists_return_an_error() {
+    let mut agenda = match Agenda::new(Box::new(memory_storage::MemoryStorage::default())) {
+        Ok(agenda) => agenda,
+        Err(e) => panic!("Error: {:?}", e),
+    };
+    assert_eq!(agenda.add_contact(test_contact()), Ok(()));
+    assert_eq!(agenda.count(), 1);
+    assert_eq!(
+        agenda.add_contact(test_contact()),
+        Err(AgendaError::AlreadyExists)
+    );
 }
 
 #[test]

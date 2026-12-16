@@ -1,4 +1,4 @@
-use crate::storage::agenda::Agenda;
+use crate::{contract::contact_repository::AgendaRespository, storage::agenda::Agenda};
 
 pub fn display_list_all_contacts(agenda: &Agenda) {
     let contacts = agenda.contacts();

@@ -1,5 +1,7 @@
 use crate::{
-    contact::Contact, presentation::user_input::capture_user_input, storage::agenda::Agenda,
+    presentation::user_input::capture_user_input,
+    storage::agenda::Agenda,
+    use_case::create_contact::{CreateContact, CreateContactUseCase},
 };
 
 pub fn new_contact(agenda: &mut Agenda) {
@@ -9,7 +11,8 @@ pub fn new_contact(agenda: &mut Agenda) {
     let phone_number = capture_user_input();
     print!("Enter your email: ");
     let email = capture_user_input();
-    match agenda.add_contact(Contact::new(name, phone_number, email)) {
+    let mut use_case = CreateContact::new(name, phone_number, email, agenda);
+    match use_case.execute() {
         Ok(_) => println!("Contact added successfully."),
         Err(err) => println!("{err}"),
     }

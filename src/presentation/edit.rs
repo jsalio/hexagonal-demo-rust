@@ -1,5 +1,6 @@
 use crate::{
-    contact::Contact, presentation::user_input::capture_user_input, storage::agenda::Agenda,
+    contact::Contact, contract::contact_repository::AgendaRespository,
+    presentation::user_input::capture_user_input, storage::agenda::Agenda,
 };
 
 pub fn edit_contact(agenda: &mut Agenda) {

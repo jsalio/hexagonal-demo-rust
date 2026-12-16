@@ -5,6 +5,7 @@ mod presentation;
 mod storage;
 #[cfg(test)]
 mod unit_test;
+mod use_case;
 
 use presentation::add::new_contact;
 use presentation::edit::edit_contact;
@@ -15,6 +16,8 @@ use presentation::user_input::capture_user_input;
 use std::io::{Write, stdout};
 use storage::agenda::Agenda;
 use storage::json_storage::JsonStorage;
+
+use crate::contract::contact_repository::AgendaRespository;
 
 fn main() {
     const FILENAME: &str = "data.json";

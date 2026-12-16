@@ -1,4 +1,5 @@
 use crate::contact::Contact;
+use crate::contract::contact_repository::AgendaRespository;
 use crate::contract::save::IStorage;
 use crate::enums::agenda_errors::AgendaError::{self};
 use crate::enums::agenda_errors::StorageError;
@@ -20,9 +21,11 @@ impl Agenda {
         };
         Ok(Agenda { contactos, storage })
     }
+}
 
+impl AgendaRespository for Agenda {
     /// Add new contact to agenda
-    pub fn add_contact(&mut self, contact: Contact) -> Result<(), AgendaError> {
+    fn add_contact(&mut self, contact: Contact) -> Result<(), AgendaError> {
         if self
             .contactos
             .iter()
@@ -38,12 +41,12 @@ impl Agenda {
     }
 
     /// Returns all contacts
-    pub fn contacts(&self) -> &[Contact] {
+    fn contacts(&self) -> &[Contact] {
         &self.contactos
     }
 
     /// Edit contact
-    pub fn edit(&mut self, name: &str, updated: Contact) -> Result<(), AgendaError> {
+    fn edit(&mut self, name: &str, updated: Contact) -> Result<(), AgendaError> {
         let idx = self.get_idx(name).ok_or(AgendaError::NotFound)?;
         if name != updated.name {
             return Err(AgendaError::IncorrectData);
@@ -61,7 +64,7 @@ impl Agenda {
             .position(|contact| contact.name == name)
     }
 
-    pub fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
+    fn remove_contact(&mut self, name: &str) -> Result<(), AgendaError> {
         if let Some(idx) = self.get_idx(name) {
             let mut updated = self.contactos.clone();
             updated.remove(idx);
@@ -74,18 +77,18 @@ impl Agenda {
     }
 
     /// Get contact by name
-    pub fn get_contact(&self, name: &str) -> Option<&Contact> {
+    fn get_contact(&self, name: &str) -> Option<&Contact> {
         self.contactos.iter().find(|contact| contact.name == name)
     }
 
     /// Get total contacts
-    pub fn count(&self) -> usize {
+    fn count(&self) -> usize {
         self.contactos.len()
     }
 
     /// Search contacts whose name contains `query` (case-insensitive).
     /// Returns independent copies, so the results stay valid if the agenda changes.
-    pub fn search(&self, query: &str) -> Vec<Contact> {
+    fn search(&self, query: &str) -> Vec<Contact> {
         let query = query.to_lowercase();
         self.contactos
             .iter()

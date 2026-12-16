@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::contact::Contact;
+use crate::contract::contact_repository::AgendaRespository;
 use crate::enums::agenda_errors::{AgendaError, StorageError};
 use crate::storage::agenda::Agenda;
 use crate::unit_test::stub_storage::StubStorage;
