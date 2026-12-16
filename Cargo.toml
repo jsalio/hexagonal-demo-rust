@@ -6,10 +6,17 @@ edition = "2024"
 [features]
 default = ["tui"]
 tui = ["dep:ratatui", "dep:crossterm"]
+api = ["dep:axum", "dep:tokio"]
 
 [dependencies]
+axum = { version = "0.8", optional = true }
 crossterm = { version = "0.29.0", optional = true }
 ratatui = { version = "0.30.2", optional = true }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"], optional = true }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
