@@ -1,7 +1,7 @@
 use crate::{
+    application::use_cases::contact::remove::{RemoveContact, RemoveContactUseCase},
+    infrastructure::repository::agenda::Agenda,
     presentation::user_input::capture_user_input,
-    storage::agenda::Agenda,
-    use_case::contact::remove_contact::{RemoveContact, RemoveContactUseCase},
 };
 
 pub fn delete_contact(agenda: &mut Agenda) {

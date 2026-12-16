@@ -1,7 +1,7 @@
 use crate::{
+    application::use_cases::contact::create::{CreateContact, CreateContactUseCase},
+    infrastructure::repository::agenda::Agenda,
     presentation::user_input::capture_user_input,
-    storage::agenda::Agenda,
-    use_case::contact::create_contact::{CreateContact, CreateContactUseCase},
 };
 
 pub fn new_contact(agenda: &mut Agenda) {

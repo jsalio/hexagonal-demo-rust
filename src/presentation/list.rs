@@ -1,6 +1,6 @@
 use crate::{
-    storage::agenda::Agenda,
-    use_case::contact::list_contacts::{ListContacts, ListContactsUseCase},
+    application::use_cases::contact::list::{ListContacts, ListContactsUseCase},
+    infrastructure::repository::agenda::Agenda,
 };
 
 pub fn display_list_all_contacts(agenda: &Agenda) {
