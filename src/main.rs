@@ -7,24 +7,36 @@ mod storage;
 mod unit_test;
 mod use_case;
 
+use dotenvy::dotenv;
 use presentation::add::new_contact;
 use presentation::edit::edit_contact;
 use presentation::list::display_list_all_contacts;
 use presentation::query::find_contact;
 use presentation::remove::delete_contact;
 use presentation::user_input::capture_user_input;
+use std::env;
 use std::io::{Write, stdout};
 use storage::agenda::Agenda;
 use storage::json_storage::JsonStorage;
 
 use crate::contract::contact_repository::AgendaRespository;
+use crate::contract::save::IStorage;
+use crate::storage::sqlite_storage::SqliteStorage;
+
+fn create_storage() -> Box<dyn IStorage> {
+    const FILENAME: &str = "agenda.db";
+    let storage: Box<dyn IStorage> = match env::var("STORAGE").as_deref() {
+        Ok("json") => Box::new(JsonStorage::new(FILENAME.to_string())),
+        _ => Box::new(SqliteStorage::new(FILENAME).unwrap()),
+    };
+    storage
+}
 
 fn main() {
-    const FILENAME: &str = "data.json";
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
 
-    let mut agenda = match Agenda::new(Box::new(JsonStorage::new(FILENAME.to_string()))) {
+    let mut agenda = match Agenda::new(create_storage()) {
         Ok(agenda) => agenda,
         Err(e) => {
             println!("Error: {:?}", e);
