@@ -2,6 +2,7 @@
 
 use crate::contact::Contact;
 use crate::contract::contact_repository::AgendaRespository;
+use crate::enums::agenda_errors::AgendaError;
 
 /// Use case that validates and registers a new [`Contact`] in an [`AgendaRespository`].
 pub struct CreateContact<'a> {
@@ -40,18 +41,18 @@ impl<'a> CreateContact<'a> {
     /// # Errors
     ///
     /// Returns an `Err(String)` describing the first empty field found.
-    fn is_valid_request(&self) -> Result<(), String> {
+    fn is_valid_request(&self) -> Result<(), AgendaError> {
         if self.contact.name.trim().is_empty() {
-            return Err("Name is empty".to_string());
+            return Err(AgendaError::NameIsEMpty);
         }
         if self.contact.phone_number.trim().is_empty() {
-            return Err("Phone is empty".to_string());
+            return Err(AgendaError::PhoneIsEMpty);
         }
         if self.contact.email.trim().is_empty() {
-            return Err("Email is empty".to_string());
+            return Err(AgendaError::EmailIsEMpty);
         }
         if self.agenda_repository.exists(&self.contact.name) {
-            return Err("Contact already exists".to_string());
+            return Err(AgendaError::AlreadyExists);
         }
         Ok(())
     }
@@ -71,7 +72,7 @@ impl<'a> CreateContactUseCase for CreateContact<'a> {
                     .map_err(|err| err.to_string())?;
                 Ok(self.contact.clone())
             }
-            Err(err) => Err(err),
+            Err(err) => Err(err.to_string()),
         }
     }
 }

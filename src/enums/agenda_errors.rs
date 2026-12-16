@@ -11,6 +11,9 @@ pub enum AgendaError {
     IncorrectData,
     AlreadyExists,
     Storage(StorageError),
+    PhoneIsEMpty,
+    EmailIsEMpty,
+    NameIsEMpty,
 }
 
 impl From<StorageError> for AgendaError {
@@ -22,15 +25,18 @@ impl From<StorageError> for AgendaError {
 impl std::fmt::Display for AgendaError {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            AgendaError::NotFound => write!(f, "Contacto no encontrado"),
-            AgendaError::IncorrectData => write!(f, "No se puede editar el nombre"),
-            AgendaError::AlreadyExists => write!(f, "El contacto ya existe"),
-            AgendaError::Storage(StorageError::NotFound) => write!(f, "Archivo no encontrado"),
+            AgendaError::NotFound => write!(f, "Contact not found"),
+            AgendaError::IncorrectData => write!(f, "Cannot edit the contact name"),
+            AgendaError::AlreadyExists => write!(f, "Contact already exists"),
+            AgendaError::PhoneIsEMpty => write!(f, "Phone is empty"),
+            AgendaError::EmailIsEMpty => write!(f, "Email is empty"),
+            AgendaError::NameIsEMpty => write!(f, "Name is empty"),
+            AgendaError::Storage(StorageError::NotFound) => write!(f, "File not found"),
             AgendaError::Storage(StorageError::Io(msg)) => {
-                write!(f, "No se pudo acceder al almacenamiento: {msg}")
+                write!(f, "Could not access storage: {msg}")
             }
             AgendaError::Storage(StorageError::FormatError(msg)) => {
-                write!(f, "Datos inválidos: {msg}")
+                write!(f, "Invalid data: {msg}")
             }
         }
     }
