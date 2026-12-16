@@ -23,6 +23,14 @@ impl Agenda {
     }
 }
 
+/// Helper used only by tests to inspect a stored contact. Not part of the repository contract.
+#[cfg(test)]
+impl Agenda {
+    pub fn get_contact(&self, name: &str) -> Option<&Contact> {
+        self.contactos.iter().find(|contact| contact.name == name)
+    }
+}
+
 impl AgendaRespository for Agenda {
     /// Add new contact to agenda
     fn add_contact(&mut self, contact: Contact) -> Result<(), AgendaError> {
@@ -74,11 +82,6 @@ impl AgendaRespository for Agenda {
         } else {
             Err(AgendaError::NotFound)
         }
-    }
-
-    /// Get contact by name
-    fn get_contact(&self, name: &str) -> Option<&Contact> {
-        self.contactos.iter().find(|contact| contact.name == name)
     }
 
     /// Get total contacts

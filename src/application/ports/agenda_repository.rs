@@ -30,9 +30,6 @@ pub trait AgendaRespository {
     /// [`AgendaError::Storage`] if persisting the change fails.
     fn edit(&mut self, name: &str, updated: Contact) -> Result<(), AgendaError>;
 
-    /// Returns a reference to the [`Contact`] matching `name`, if it exists.
-    fn get_contact(&self, name: &str) -> Option<&Contact>;
-
     /// Returns a slice containing all [`Contact`] records in the repository.
     fn contacts(&self) -> &[Contact];
 
