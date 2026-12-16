@@ -22,12 +22,11 @@ pub fn run(agenda: &mut dyn AgendaRespository) -> io::Result<()> {
         if app.should_quit() {
             break Ok(());
         }
-        if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Press {
-                if let Some(msg) = app.map_key(key) {
-                    app.update(msg);
-                }
-            }
+        if let Event::Key(key) = event::read()?
+            && key.kind == KeyEventKind::Press
+            && let Some(msg) = app.map_key(key)
+        {
+            app.update(msg);
         }
     };
 

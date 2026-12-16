@@ -178,6 +178,7 @@ impl<'a> AppState<'a> {
         &self.contacts
     }
 
+    #[cfg(test)]
     pub fn selected_index(&self) -> Option<usize> {
         self.table_state.selected()
     }
