@@ -1,7 +1,11 @@
-use crate::{contract::contact_repository::AgendaRespository, storage::agenda::Agenda};
+use crate::{
+    storage::agenda::Agenda,
+    use_case::contact::list_contacts::{ListContacts, ListContactsUseCase},
+};
 
 pub fn display_list_all_contacts(agenda: &Agenda) {
-    let contacts = agenda.contacts();
+    let use_case = ListContacts::new(agenda);
+    let contacts = use_case.execute();
     if contacts.is_empty() {
         println!("No contacts found");
         return;
