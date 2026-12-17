@@ -36,7 +36,7 @@ src/
 │       ├── handler.rs           # Un handler por endpoint + fallbacks 404/405
 │       ├── dto.rs               # Cuerpos de entrada, query y respuestas (con esquemas OpenAPI)
 │       ├── openapi.rs           # `ApiDoc`: documento OpenAPI generado en compilación (utoipa)
-│       ├── api_json.rs          # Extractor `ApiJson`: rechazos del cuerpo en JSON
+│       ├── api_json.rs          # Extractor `ApiJson`: lee, valida (zod-rs) y rechaza en JSON
 │       └── api_error.rs         # `ApiError`: traduce `AgendaError` a estado HTTP + JSON
 │
 └── unit_test/                   # Tests unitarios por capa (helpers, repository, storage, use_cases, presentation)
@@ -109,8 +109,22 @@ Todos los errores responden `{"error": "<mensaje>"}` con `content-type: applicat
 | `409` | El contacto ya existe |
 | `415` | El cuerpo no se envía con `content-type: application/json` |
 | `400` | JSON mal formado |
-| `422` | Campo vacío, campo ausente o intento de cambiar el nombre |
+| `422` | Campo en blanco, ausente o de tipo incorrecto (ver [Validación de entrada](#validación-de-entrada)), o intento de cambiar el nombre |
 | `500` | Fallo de almacenamiento: el cliente recibe un mensaje genérico y el detalle se escribe en `stderr` del servidor |
+
+### Validación de entrada
+
+Los cuerpos de `POST` y `PUT` se validan **antes** de llegar al caso de uso, con [`zod-rs`](https://crates.io/crates/zod-rs) (dependencia opcional de la feature `api`). Las reglas se declaran en `dto.rs` con `#[zod(...)]`:
+
+| Campo | Regla |
+|---|---|
+| `name` (solo `POST`), `phone_number`, `email` | Debe contener al menos un carácter que no sea espacio en blanco (`regex(r"\S")`) |
+
+* Se reportan **todos** los campos que fallan en una sola respuesta, separados por `; `, por ejemplo `{"error": "name: Invalid value: must match pattern \\S; email: Value is required but was not provided"}`. El orden de los campos no está garantizado.
+* Un campo ausente o de tipo incorrecto (`"name": 5`) también responde `422`. Los campos que sobran se ignoran.
+* El JSON mal formado (`400`) y el `content-type` incorrecto (`415`) se rechazan antes, al leer el cuerpo.
+* Estas reglas son un filtro temprano: **no son más estrictas que las del caso de uso**, que sigue siendo la autoridad final (CLI, TUI y API comparten sus reglas de negocio). Por eso no se valida el formato del correo ni longitudes máximas: el caso de uso no las exige, y exigirlas solo en la API haría que la API rechazara datos que la CLI y la TUI aceptan. Si se quieren, primero hay que endurecer el caso de uso.
+* Se usa `zod-rs` sin su feature `axum`, porque esa integración depende de `axum 0.7` y este proyecto usa `0.8`.
 
 ```bash
 curl -i -X POST -H 'content-type: application/json' \
