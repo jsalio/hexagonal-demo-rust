@@ -81,7 +81,7 @@ cargo run --features api -- --api
 UI=api cargo run --features api
 ```
 
-Escucha en `127.0.0.1:3000` (fijo en el código). Usa el mismo almacenamiento que el resto de presentaciones (`STORAGE`). Se detiene con `Ctrl+C`.
+Escucha en `127.0.0.1` y en el puerto de `API_PORT` (por defecto `3000`). Usa el mismo almacenamiento que el resto de presentaciones (`STORAGE`). Se detiene con `Ctrl+C`.
 
 | Método y ruta | Efecto | Éxito | Errores |
 |---|---|---|---|
@@ -168,15 +168,19 @@ El archivo `env.sample` lista las variables soportadas y los únicos valores que
 | `STORAGE` | `json`           | Usa JSON; cualquier otro valor o ausencia usa SQLite (ambos en `agenda.db`). |
 | `UI`      | `cli`            | Usa la CLI; cualquier otro valor o ausencia usa la TUI. Se ignora sin la feature `tui`. `--cli` tiene prioridad. |
 | `UI`      | `api`            | Arranca la API REST. Solo existe con la feature `api`; sin ella se ignora. Equivale al argumento `--api`. `--cli` tiene prioridad. |
+| `API_PORT` | número `1`–`65535` | Puerto de la API (solo con `UI=api` / `--api`). Por defecto `3000`; vacío equivale a no definirlo. Un valor inválido detiene el servidor con un error. |
 
-Para usarlo:
+La app carga `.env` al arrancar (lo busca en el directorio actual y en sus padres), así que basta con:
 
 ```bash
 cp env.sample .env
-# edita .env y luego expórtalo en tu shell (la app no carga .env por sí sola):
-set -a; source .env; set +a
+# edita .env y ejecuta normalmente
 cargo run
 ```
+
+* Una variable ya definida en el entorno real **gana** sobre la del archivo.
+* Formato: una línea `CLAVE=valor` por variable, sin espacios alrededor de `=` ni comentarios al final de la línea. Si una línea no se puede interpretar, la carga se detiene ahí: las variables anteriores sí quedan cargadas, las posteriores no, y se escribe una advertencia en `stderr`.
+* Los argumentos `--cli` y `--api` tienen prioridad sobre `UI`.
 
 `.env` está en `.gitignore`; solo `env.sample` se versiona.
 

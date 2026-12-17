@@ -33,17 +33,38 @@ pub(crate) fn router(agenda: SharedAgenda) -> Router {
         .with_state(agenda)
 }
 
-/// Serves the API on `localhost:3000` until the process stops.
+/// Port used when `API_PORT` is not set.
+const DEFAULT_PORT: u16 = 3000;
+
+/// Resolves the port from the value of `API_PORT`: unset or blank means [`DEFAULT_PORT`];
+/// anything else must be a number between 1 and 65535. A bad value is an error, not a
+/// silent fallback, so a typo in `.env` does not quietly start the server elsewhere.
+pub(crate) fn port_from(value: Option<&str>) -> io::Result<u16> {
+    match value.map(str::trim) {
+        None | Some("") => Ok(DEFAULT_PORT),
+        Some(text) => match text.parse::<u16>() {
+            Ok(port) if port != 0 => Ok(port),
+            _ => Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("API_PORT must be a number between 1 and 65535, got {text:?}"),
+            )),
+        },
+    }
+}
+
+/// Serves the API on `127.0.0.1` at the port from `API_PORT` (3000 by default) until the
+/// process stops.
 ///
 /// Takes the agenda by value: every request runs on a pool thread that can outlive
 /// any borrow, so the server must own it, shared behind `Arc<Mutex<_>>`.
 pub fn run(agenda: Agenda) -> io::Result<()> {
+    let port = port_from(std::env::var("API_PORT").ok().as_deref())?;
     let app = router(Arc::new(Mutex::new(agenda)));
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.block_on(async {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
-        println!("Server running on http://localhost:3000");
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
+        println!("Server running on http://localhost:{port}");
         axum::serve(listener, app).await
     })
 }

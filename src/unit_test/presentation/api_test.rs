@@ -13,7 +13,7 @@ use crate::application::ports::storage::IStorage;
 use crate::domain::error::StorageError;
 use crate::infrastructure::repository::agenda::Agenda;
 use crate::infrastructure::storage::memory_storage::MemoryStorage;
-use crate::presentation::api::router;
+use crate::presentation::api::{port_from, router};
 use crate::unit_test::helpers::stub_storage::StubStorage;
 
 /// A router wired exactly like the real one, but backed by an in-memory storage.
@@ -323,4 +323,27 @@ async fn swagger_ui_is_served() {
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.to_lowercase().contains("swagger"));
+}
+
+#[test]
+fn the_port_defaults_to_3000_when_unset_or_blank() {
+    assert_eq!(port_from(None).unwrap(), 3000);
+    assert_eq!(port_from(Some("")).unwrap(), 3000);
+    assert_eq!(port_from(Some("   ")).unwrap(), 3000);
+}
+
+#[test]
+fn the_port_is_read_from_the_value() {
+    assert_eq!(port_from(Some("8080")).unwrap(), 8080);
+    assert_eq!(port_from(Some(" 8080 ")).unwrap(), 8080);
+    assert_eq!(port_from(Some("65535")).unwrap(), 65535);
+}
+
+#[test]
+fn an_invalid_port_is_an_error_that_names_the_variable() {
+    for bad in ["abc", "0", "-1", "65536", "80.5"] {
+        let error = port_from(Some(bad)).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput, "{bad}");
+        assert!(error.to_string().contains("API_PORT"), "{bad}");
+    }
 }
