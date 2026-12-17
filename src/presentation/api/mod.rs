@@ -1,12 +1,16 @@
+mod api_error;
 mod dto;
-
+mod handler;
 use std::io;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
-use axum::routing::get;
+use axum::routing::{get, put};
 
 use crate::infrastructure::repository::agenda::Agenda;
+use crate::presentation::api::handler::{create, edit, list_or_search, remove};
+
+type SharedAgenda = Arc<Mutex<Agenda>>;
 
 /// Serves the API on `localhost:3000` until the process stops.
 ///
@@ -15,6 +19,8 @@ use crate::infrastructure::repository::agenda::Agenda;
 pub fn run(agenda: Agenda) -> io::Result<()> {
     let app = Router::new()
         .route("/", get(|| async { "Hello, World!" }))
+        .route("/contacts", get(list_or_search).post(create))
+        .route("/contacts/{name}", put(edit).delete(remove))
         .with_state(Arc::new(Mutex::new(agenda)));
 
     let runtime = tokio::runtime::Runtime::new()?;
