@@ -20,8 +20,9 @@ use crate::{
 };
 use crate::{domain::contact::Contact, presentation::api::dto::EditContactBody};
 
-// with this function indicate that compiler that anyone can access to shared  state but no one can modify
-// or destroy the mutex
+/// Locks the agenda. If another request panicked while holding the lock (the mutex is
+/// "poisoned"), we keep going instead of failing every later request: `Agenda` persists
+/// before it commits in memory, so its state is still consistent.
 fn lock(agenda: &SharedAgenda) -> MutexGuard<'_, Agenda> {
     agenda.lock().unwrap_or_else(PoisonError::into_inner)
 }
