@@ -6,7 +6,7 @@ edition = "2024"
 [features]
 default = ["tui"]
 tui = ["dep:ratatui", "dep:crossterm"]
-api = ["dep:axum", "dep:tokio", "dep:utoipa", "dep:utoipa-swagger-ui"]
+api = ["dep:axum", "dep:tokio", "dep:utoipa", "dep:utoipa-swagger-ui", "dep:zod-rs"]
 
 [dependencies]
 axum = { version = "0.8", optional = true }
@@ -18,6 +18,7 @@ serde_json = "1.0.157"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"], optional = true }
 utoipa = { version = "6", optional = true }
 utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"], optional = true }
+zod-rs = { version = "1", optional = true }
 
 [dev-dependencies]
 http-body-util = "0.1"

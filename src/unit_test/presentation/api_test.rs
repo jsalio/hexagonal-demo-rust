@@ -98,7 +98,6 @@ async fn post_a_duplicate_returns_409() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(as_json(&body), json!({ "error": "Contact already exists" }));
 }
-
 #[tokio::test]
 async fn post_with_a_blank_field_returns_422_and_stores_nothing() {
     let app = app();
@@ -107,9 +106,45 @@ async fn post_with_a_blank_field_returns_422_and_stores_nothing() {
     let (status, body) = send(&app, Method::POST, "/contacts", Some(blank)).await;
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(as_json(&body), json!({ "error": "Name is empty" }));
+    assert!(
+        as_json(&body)["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("name:")
+    );
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
+}
+
+#[tokio::test]
+async fn post_reports_every_blank_field_at_once() {
+    let app = app();
+    let blank = json!({ "name": "", "phone_number": " ", "email": "\t" });
+
+    let (status, body) = send(&app, Method::POST, "/contacts", Some(blank)).await;
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let error = as_json(&body)["error"].as_str().unwrap().to_string();
+    for field in ["name:", "phone_number:", "email:"] {
+        assert!(error.contains(field), "{field} missing in: {error}");
+    }
+}
+
+#[tokio::test]
+async fn put_with_a_blank_field_returns_422() {
+    let app = app();
+    send(&app, Method::POST, "/contacts", Some(jorge())).await;
+    let blank = json!({ "phone_number": "  ", "email": "new@mail.com" });
+
+    let (status, body) = send(&app, Method::PUT, "/contacts/Jorge", Some(blank)).await;
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(
+        as_json(&body)["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("phone_number:")
+    );
 }
 
 #[tokio::test]
