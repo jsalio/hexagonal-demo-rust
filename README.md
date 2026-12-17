@@ -34,7 +34,8 @@ src/
 │   └── api/                     # API REST con Axum (feature `api`)
 │       ├── mod.rs               # Router (`router`) y arranque del servidor (`run`)
 │       ├── handler.rs           # Un handler por endpoint + fallbacks 404/405
-│       ├── dto.rs               # Forma de los cuerpos y de la query de entrada
+│       ├── dto.rs               # Cuerpos de entrada, query y respuestas (con esquemas OpenAPI)
+│       ├── openapi.rs           # `ApiDoc`: documento OpenAPI generado en compilación (utoipa)
 │       ├── api_json.rs          # Extractor `ApiJson`: rechazos del cuerpo en JSON
 │       └── api_error.rs         # `ApiError`: traduce `AgendaError` a estado HTTP + JSON
 │
@@ -118,6 +119,17 @@ curl -i -X POST -H 'content-type: application/json' \
 ```
 
 La ruta `GET /` devuelve `Hello, World!`; es solo una comprobación de que el servidor está vivo.
+
+### Documentación interactiva (Swagger UI)
+
+Con el servidor en marcha:
+
+| URL | Qué es |
+|---|---|
+| `http://localhost:3000/swagger-ui` | Swagger UI: explorar y probar los endpoints desde el navegador |
+| `http://localhost:3000/api-docs/openapi.json` | El documento OpenAPI 3.1 en JSON |
+
+El documento se genera en compilación con `utoipa` a partir de las anotaciones `#[utoipa::path]` de `handler.rs` y de los tipos con `ToSchema` de `dto.rs`; `utoipa-swagger-ui` lo sirve (con la feature `vendored`, la interfaz va incluida y no se descarga nada al compilar). Al añadir o cambiar un endpoint hay que actualizar su anotación y registrarlo en `paths(...)` de `openapi.rs`; un test comprueba que los 4 endpoints actuales y sus códigos de respuesta figuran en el documento.
 
 ### Compilar / ejecutar sin la feature `tui`
 

@@ -1,6 +1,6 @@
 use axum::{Json, http::StatusCode, response::IntoResponse};
-use serde_json::json;
 
+use super::dto::ErrorBody;
 use crate::domain::error::AgendaError;
 
 const INTERNAL_ERROR_MESSAGE: &str = "Internal server error";
@@ -33,6 +33,6 @@ impl IntoResponse for ApiError {
             | AgendaError::PhoneIsEmpty
             | AgendaError::IncorrectData => (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string()),
         };
-        (status, Json(json!({ "error": message }))).into_response()
+        (status, Json(ErrorBody { error: message })).into_response()
     }
 }

@@ -250,3 +250,42 @@ async fn an_unsupported_method_returns_405_as_json() {
     assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(as_json(&body), json!({ "error": "Method not allowed" }));
 }
+
+#[tokio::test]
+async fn the_openapi_document_describes_every_endpoint() {
+    let app = app();
+
+    let (status, body) = send(&app, Method::GET, "/api-docs/openapi.json", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let doc = as_json(&body);
+    // (path, method, status codes the handler can answer)
+    let expected = [
+        ("/contacts", "get", vec!["200"]),
+        ("/contacts", "post", vec!["201", "409", "422"]),
+        ("/contacts/{name}", "put", vec!["200", "404", "422"]),
+        ("/contacts/{name}", "delete", vec!["204", "404"]),
+    ];
+    for (path, method, codes) in expected {
+        let operation = &doc["paths"][path][method];
+        assert!(!operation.is_null(), "{method} {path} is not documented");
+        for code in codes {
+            assert!(
+                !operation["responses"][code].is_null(),
+                "{method} {path} does not document {code}"
+            );
+        }
+    }
+    let params = doc["paths"]["/contacts"]["get"]["parameters"].to_string();
+    assert!(params.contains("\"q\"") && params.contains("query"));
+}
+
+#[tokio::test]
+async fn swagger_ui_is_served() {
+    let app = app();
+
+    let (status, body) = send(&app, Method::GET, "/swagger-ui/", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.to_lowercase().contains("swagger"));
+}

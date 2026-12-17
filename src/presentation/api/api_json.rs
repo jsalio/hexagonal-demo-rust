@@ -4,7 +4,8 @@ use axum::{
     http::StatusCode,
 };
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+
+use super::dto::ErrorBody;
 
 /// Drop-in replacement for [`axum::Json`] on the input side.
 ///
@@ -18,14 +19,16 @@ where
     S: Send + Sync,
     T: DeserializeOwned,
 {
-    type Rejection = (StatusCode, Json<Value>);
+    type Rejection = (StatusCode, Json<ErrorBody>);
 
     async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
         match Json::<T>::from_request(request, state).await {
             Ok(Json(value)) => Ok(ApiJson(value)),
             Err(rejection) => Err((
                 rejection.status(),
-                Json(json!({ "error": rejection.body_text() })),
+                Json(ErrorBody {
+                    error: rejection.body_text(),
+                }),
             )),
         }
     }

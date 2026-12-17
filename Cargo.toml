@@ -6,7 +6,7 @@ edition = "2024"
 [features]
 default = ["tui"]
 tui = ["dep:ratatui", "dep:crossterm"]
-api = ["dep:axum", "dep:tokio"]
+api = ["dep:axum", "dep:tokio", "dep:utoipa", "dep:utoipa-swagger-ui"]
 
 [dependencies]
 axum = { version = "0.8", optional = true }
@@ -16,6 +16,8 @@ rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"], optional = true }
+utoipa = { version = "6", optional = true }
+utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"], optional = true }
 
 [dev-dependencies]
 http-body-util = "0.1"

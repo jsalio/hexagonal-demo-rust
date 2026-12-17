@@ -2,16 +2,20 @@ mod api_error;
 mod api_json;
 mod dto;
 mod handler;
+mod openapi;
 use std::io;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
 use axum::routing::{get, put};
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::infrastructure::repository::agenda::Agenda;
 use crate::presentation::api::handler::{
     create, edit, list_or_search, method_not_allowed, not_found, remove,
 };
+use crate::presentation::api::openapi::ApiDoc;
 
 type SharedAgenda = Arc<Mutex<Agenda>>;
 
@@ -23,6 +27,7 @@ pub(crate) fn router(agenda: SharedAgenda) -> Router {
         .route("/", get(|| async { "Hello, World!" }))
         .route("/contacts", get(list_or_search).post(create))
         .route("/contacts/{name}", put(edit).delete(remove))
+        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
         .with_state(agenda)
