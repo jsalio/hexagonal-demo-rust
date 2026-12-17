@@ -5,7 +5,7 @@ use axum::{
 };
 use std::sync::{MutexGuard, PoisonError};
 
-use super::{SharedAgenda, api_error::ApiError, dto::CreateContactBody};
+use super::{SharedAgenda, api_error::ApiError, api_json::ApiJson, dto::CreateContactBody};
 
 use crate::infrastructure::repository::agenda::Agenda;
 use crate::{
@@ -42,7 +42,7 @@ pub async fn list_or_search(
 /// `POST /contacts` crea el contacto y lo devuelve con `201`.
 pub async fn create(
     State(agenda): State<SharedAgenda>,
-    Json(body): Json<CreateContactBody>,
+    ApiJson(body): ApiJson<CreateContactBody>,
 ) -> Result<(StatusCode, Json<Contact>), ApiError> {
     let mut agenda = lock(&agenda);
     let contact =
@@ -54,7 +54,7 @@ pub async fn create(
 pub async fn edit(
     State(agenda): State<SharedAgenda>,
     Path(name): Path<String>,
-    Json(body): Json<EditContactBody>,
+    ApiJson(body): ApiJson<EditContactBody>,
 ) -> Result<Json<Contact>, ApiError> {
     let mut agenda = lock(&agenda);
     let contact = EditContact::new(name, body.phone_number, body.email, &mut *agenda).execute()?;

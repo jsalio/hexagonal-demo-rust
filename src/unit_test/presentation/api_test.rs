@@ -28,18 +28,30 @@ fn app_with(storage: Box<dyn IStorage>) -> Router {
 }
 
 /// Sends one request through the router (no socket involved) and returns the status
-/// plus the raw body text.
+/// plus the raw body text. `body` is a JSON value sent with `content-type: application/json`.
 async fn send(
     app: &Router,
     method: Method,
     uri: &str,
     body: Option<Value>,
 ) -> (StatusCode, String) {
+    let body = body.map(|json| ("application/json", json.to_string()));
+    send_raw(app, method, uri, body).await
+}
+
+/// Like [`send`], but the body is arbitrary text with an explicit `content-type`,
+/// so tests can send malformed JSON or the wrong media type.
+async fn send_raw(
+    app: &Router,
+    method: Method,
+    uri: &str,
+    body: Option<(&str, String)>,
+) -> (StatusCode, String) {
     let mut builder = Request::builder().method(method).uri(uri);
     let body = match body {
-        Some(json) => {
-            builder = builder.header("content-type", "application/json");
-            Body::from(json.to_string())
+        Some((content_type, text)) => {
+            builder = builder.header("content-type", content_type);
+            Body::from(text)
         }
         None => Body::empty(),
     };
@@ -104,7 +116,7 @@ async fn post_with_a_blank_field_returns_422_and_stores_nothing() {
 async fn post_with_a_missing_field_is_rejected_before_reaching_the_use_case() {
     let app = app();
 
-    let (status, _) = send(
+    let (status, body) = send(
         &app,
         Method::POST,
         "/contacts",
@@ -113,8 +125,35 @@ async fn post_with_a_missing_field_is_rejected_before_reaching_the_use_case() {
     .await;
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let error = as_json(&body)["error"].as_str().unwrap().to_string();
+    assert!(
+        error.contains("phone_number"),
+        "unexpected message: {error}"
+    );
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
+}
+
+#[tokio::test]
+async fn post_with_malformed_json_returns_400_as_json() {
+    let app = app();
+    let broken = Some(("application/json", "{ \"name\": ".to_string()));
+
+    let (status, body) = send_raw(&app, Method::POST, "/contacts", broken).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(as_json(&body)["error"].is_string());
+}
+
+#[tokio::test]
+async fn post_without_the_json_content_type_returns_415_as_json() {
+    let app = app();
+    let plain = Some(("text/plain", jorge().to_string()));
+
+    let (status, body) = send_raw(&app, Method::POST, "/contacts", plain).await;
+
+    assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert!(as_json(&body)["error"].is_string());
 }
 
 #[tokio::test]
