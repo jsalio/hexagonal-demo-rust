@@ -1,6 +1,6 @@
 # Hexagonal Demo Rust (`mini_agend`)
 
-Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`, memoria) como de **presentación** (`TUI` con Ratatui y `CLI` clásica).
+Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`, memoria) como de **presentación** (`TUI` con Ratatui, `CLI` clásica y una **API REST** con Axum).
 
 ---
 
@@ -28,16 +28,22 @@ src/
 │       └── memory_storage.rs    # Persistencia en memoria
 │
 ├── presentation/                # Adaptadores primarios (interfaces de usuario)
-│   ├── mod.rs                   # Selector de presentación (CLI / TUI)
+│   ├── mod.rs                   # Selector de presentación (CLI / TUI / API)
 │   ├── cli/                     # Menú interactivo clásico por consola
-│   └── tui/                     # TUI con Ratatui (patrón Model–View–Update)
+│   ├── tui/                     # TUI con Ratatui (patrón Model–View–Update)
+│   └── api/                     # API REST con Axum (feature `api`)
+│       ├── mod.rs               # Router (`router`) y arranque del servidor (`run`)
+│       ├── handler.rs           # Un handler por endpoint + fallbacks 404/405
+│       ├── dto.rs               # Forma de los cuerpos y de la query de entrada
+│       ├── api_json.rs          # Extractor `ApiJson`: rechazos del cuerpo en JSON
+│       └── api_error.rs         # `ApiError`: traduce `AgendaError` a estado HTTP + JSON
 │
 └── unit_test/                   # Tests unitarios por capa (helpers, repository, storage, use_cases, presentation)
 ```
 
 * **`domain/`** y **`application/`** no conocen detalles de SQLite, JSON, terminal ni frameworks UI.
-* Las presentaciones dependen únicamente del puerto `AgendaRespository` y de los casos de uso.
-* La TUI es una Cargo feature opcional (`tui`, activada por defecto) para poder compilar otras presentaciones sin arrastrar dependencias innecesarias.
+* Las presentaciones dependen del puerto `AgendaRespository` y de los casos de uso. La CLI y la TUI reciben `&mut dyn AgendaRespository`; la API recibe la `Agenda` **por valor**, porque el servidor debe ser su dueño mientras corre (se comparte entre peticiones como `Arc<Mutex<Agenda>>`, y para eso `IStorage` exige `Send`).
+* La TUI (`tui`, activada por defecto) y la API (`api`, desactivada por defecto) son Cargo features opcionales para poder compilar otras presentaciones sin arrastrar dependencias innecesarias.
 
 ---
 
@@ -64,6 +70,55 @@ cargo run -- --cli
 UI=cli cargo run
 ```
 
+### API REST (feature `api`)
+
+La API es opcional: hay que compilar con `--features api`.
+
+```bash
+cargo run --features api -- --api
+# o usando variable de entorno:
+UI=api cargo run --features api
+```
+
+Escucha en `127.0.0.1:3000` (fijo en el código). Usa el mismo almacenamiento que el resto de presentaciones (`STORAGE`). Se detiene con `Ctrl+C`.
+
+| Método y ruta | Efecto | Éxito | Errores |
+|---|---|---|---|
+| `GET /contacts` | Lista todos los contactos | `200` + lista | — |
+| `GET /contacts?q=ana` | Busca por nombre (sin distinguir mayúsculas) | `200` + lista | — |
+| `POST /contacts` | Crea un contacto | `201` + contacto | `409`, `422` |
+| `PUT /contacts/{name}` | Reemplaza teléfono y correo (el nombre no cambia) | `200` + contacto | `404`, `422` |
+| `DELETE /contacts/{name}` | Elimina el contacto | `204` sin cuerpo | `404` |
+
+Cuerpos de entrada (JSON):
+
+```jsonc
+// POST /contacts
+{ "name": "Ana", "phone_number": "111", "email": "ana@mail.com" }
+// PUT /contacts/Ana  (el nombre viaja en la ruta)
+{ "phone_number": "222", "email": "nuevo@mail.com" }
+```
+
+Todos los errores responden `{"error": "<mensaje>"}` con `content-type: application/json`:
+
+| Código | Cuándo |
+|---|---|
+| `404` | El contacto no existe, o la ruta no existe |
+| `405` | Método no permitido en una ruta existente (incluye la cabecera `Allow`) |
+| `409` | El contacto ya existe |
+| `415` | El cuerpo no se envía con `content-type: application/json` |
+| `400` | JSON mal formado |
+| `422` | Campo vacío, campo ausente o intento de cambiar el nombre |
+| `500` | Fallo de almacenamiento: el cliente recibe un mensaje genérico y el detalle se escribe en `stderr` del servidor |
+
+```bash
+curl -i -X POST -H 'content-type: application/json' \
+  -d '{"name":"Ana","phone_number":"111","email":"ana@mail.com"}' \
+  http://localhost:3000/contacts
+```
+
+La ruta `GET /` devuelve `Hello, World!`; es solo una comprobación de que el servidor está vivo.
+
 ### Compilar / ejecutar sin la feature `tui`
 
 ```bash
@@ -86,6 +141,7 @@ El archivo `env.sample` lista las variables soportadas y los únicos valores que
 |-----------|------------------|------------------------------------------------------------------------|
 | `STORAGE` | `json`           | Usa JSON; cualquier otro valor o ausencia usa SQLite (ambos en `agenda.db`). |
 | `UI`      | `cli`            | Usa la CLI; cualquier otro valor o ausencia usa la TUI. Se ignora sin la feature `tui`. `--cli` tiene prioridad. |
+| `UI`      | `api`            | Arranca la API REST. Solo existe con la feature `api`; sin ella se ignora. Equivale al argumento `--api`. `--cli` tiene prioridad. |
 
 Para usarlo:
 
@@ -124,6 +180,9 @@ cargo test
 
 # Ejecutar tests compilando solo la CLI (sin ratatui/crossterm)
 cargo test --no-default-features
+
+# Incluir los tests de los endpoints de la API (usan tower::oneshot, sin abrir puertos)
+cargo test --features api
 
 # Generar documentación Rustdoc
 cargo doc --no-deps
