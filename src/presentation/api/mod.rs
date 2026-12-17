@@ -12,16 +12,23 @@ use crate::presentation::api::handler::{create, edit, list_or_search, remove};
 
 type SharedAgenda = Arc<Mutex<Agenda>>;
 
+/// Builds the router with every route and the shared agenda as state.
+///
+/// Kept apart from [`run`] so tests can drive the exact same routes without opening a port.
+pub(crate) fn router(agenda: SharedAgenda) -> Router {
+    Router::new()
+        .route("/", get(|| async { "Hello, World!" }))
+        .route("/contacts", get(list_or_search).post(create))
+        .route("/contacts/{name}", put(edit).delete(remove))
+        .with_state(agenda)
+}
+
 /// Serves the API on `localhost:3000` until the process stops.
 ///
 /// Takes the agenda by value: every request runs on a pool thread that can outlive
 /// any borrow, so the server must own it, shared behind `Arc<Mutex<_>>`.
 pub fn run(agenda: Agenda) -> io::Result<()> {
-    let app = Router::new()
-        .route("/", get(|| async { "Hello, World!" }))
-        .route("/contacts", get(list_or_search).post(create))
-        .route("/contacts/{name}", put(edit).delete(remove))
-        .with_state(Arc::new(Mutex::new(agenda)));
+    let app = router(Arc::new(Mutex::new(agenda)));
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.block_on(async {
