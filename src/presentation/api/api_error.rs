@@ -17,11 +17,15 @@ impl IntoResponse for ApiError {
     /// Answers `{"error": "<message>"}` with the status that matches the error.
     fn into_response(self) -> axum::response::Response {
         let (status, message) = match self.0 {
-            // Storage details (paths, SQL errors) must not reach the client.
-            AgendaError::Storage(_) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                INTERNAL_ERROR_MESSAGE.to_string(),
-            ),
+            // Storage details (paths, SQL errors) must not reach the client, but they
+            // are logged on the server so a 500 can still be diagnosed.
+            AgendaError::Storage(ref error) => {
+                eprintln!("storage error: {error:?}");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    INTERNAL_ERROR_MESSAGE.to_string(),
+                )
+            }
             AgendaError::AlreadyExists => (StatusCode::CONFLICT, self.0.to_string()),
             AgendaError::NotFound => (StatusCode::NOT_FOUND, self.0.to_string()),
             AgendaError::EmailIsEmpty

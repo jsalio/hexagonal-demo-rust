@@ -9,13 +9,21 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+use crate::application::ports::storage::IStorage;
+use crate::domain::error::StorageError;
 use crate::infrastructure::repository::agenda::Agenda;
 use crate::infrastructure::storage::memory_storage::MemoryStorage;
 use crate::presentation::api::router;
+use crate::unit_test::helpers::stub_storage::StubStorage;
 
 /// A router wired exactly like the real one, but backed by an in-memory storage.
 fn app() -> Router {
-    let agenda = Agenda::new(Box::new(MemoryStorage::default())).unwrap();
+    app_with(Box::new(MemoryStorage::default()))
+}
+
+/// Same router, backed by the given storage (e.g. one that fails on save).
+fn app_with(storage: Box<dyn IStorage>) -> Router {
+    let agenda = Agenda::new(storage).unwrap();
     router(Arc::new(Mutex::new(agenda)))
 }
 
@@ -162,4 +170,24 @@ async fn get_with_q_searches_by_name_ignoring_case() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(as_json(&body), json!([jorge()]));
+}
+
+#[tokio::test]
+async fn a_storage_failure_returns_500_without_leaking_its_details() {
+    let failing = StubStorage {
+        save_error: Some(StorageError::Io(
+            "disk full at /secret/path/agenda.db".into(),
+        )),
+        ..Default::default()
+    };
+    let app = app_with(Box::new(failing));
+
+    let (status, body) = send(&app, Method::POST, "/contacts", Some(jorge())).await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(as_json(&body), json!({ "error": "Internal server error" }));
+    assert!(!body.contains("disk full") && !body.contains("/secret/path"));
+    // The failed save must not leave the contact behind in memory.
+    let (_, list) = send(&app, Method::GET, "/contacts", None).await;
+    assert_eq!(as_json(&list), json!([]));
 }
