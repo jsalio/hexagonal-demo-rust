@@ -179,7 +179,7 @@ cargo run
 ```
 
 * Una variable ya definida en el entorno real **gana** sobre la del archivo.
-* Formato: una línea `CLAVE=valor` por variable, sin espacios alrededor de `=` ni comentarios al final de la línea. Si una línea no se puede interpretar, la carga se detiene ahí: las variables anteriores sí quedan cargadas, las posteriores no, y se escribe una advertencia en `stderr`.
+* Formato: una línea `CLAVE=valor` por variable (se admiten espacios alrededor de `=` y comillas en el valor). Los comentarios empiezan con `#`, en su propia línea o tras el valor; cualquier otro texto tras el valor (por ejemplo `///`) es un error de lectura. Si una línea no se puede interpretar, la carga se detiene ahí: las variables anteriores sí quedan cargadas, las posteriores no, y se escribe una advertencia en `stderr`.
 * Los argumentos `--cli` y `--api` tienen prioridad sobre `UI`.
 
 `.env` está en `.gitignore`; solo `env.sample` se versiona.
