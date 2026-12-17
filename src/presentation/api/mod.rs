@@ -9,7 +9,9 @@ use axum::Router;
 use axum::routing::{get, put};
 
 use crate::infrastructure::repository::agenda::Agenda;
-use crate::presentation::api::handler::{create, edit, list_or_search, remove};
+use crate::presentation::api::handler::{
+    create, edit, list_or_search, method_not_allowed, not_found, remove,
+};
 
 type SharedAgenda = Arc<Mutex<Agenda>>;
 
@@ -21,6 +23,8 @@ pub(crate) fn router(agenda: SharedAgenda) -> Router {
         .route("/", get(|| async { "Hello, World!" }))
         .route("/contacts", get(list_or_search).post(create))
         .route("/contacts/{name}", put(edit).delete(remove))
+        .fallback(not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .with_state(agenda)
 }
 

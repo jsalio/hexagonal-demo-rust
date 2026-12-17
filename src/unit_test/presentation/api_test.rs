@@ -230,3 +230,23 @@ async fn a_storage_failure_returns_500_without_leaking_its_details() {
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
 }
+
+#[tokio::test]
+async fn an_unknown_route_returns_404_as_json() {
+    let app = app();
+
+    let (status, body) = send(&app, Method::GET, "/nope", None).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(as_json(&body), json!({ "error": "Route not found" }));
+}
+
+#[tokio::test]
+async fn an_unsupported_method_returns_405_as_json() {
+    let app = app();
+
+    let (status, body) = send(&app, Method::PATCH, "/contacts", None).await;
+
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(as_json(&body), json!({ "error": "Method not allowed" }));
+}

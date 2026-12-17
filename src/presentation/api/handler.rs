@@ -3,6 +3,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
 };
+use serde_json::{Value, json};
 use std::sync::{MutexGuard, PoisonError};
 
 use super::{SharedAgenda, api_error::ApiError, api_json::ApiJson, dto::CreateContactBody};
@@ -69,4 +70,20 @@ pub async fn remove(
     let mut agenda = lock(&agenda);
     RemoveContact::new(name, &mut *agenda).execute()?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Fallback for paths that match no route: `404` with the API's JSON error shape.
+pub async fn not_found() -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::NOT_FOUND,
+        Json(json!({ "error": "Route not found" })),
+    )
+}
+
+/// Fallback for a known path used with an unsupported method: `405` as JSON.
+pub async fn method_not_allowed() -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::METHOD_NOT_ALLOWED,
+        Json(json!({ "error": "Method not allowed" })),
+    )
 }
