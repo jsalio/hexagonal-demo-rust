@@ -6,9 +6,9 @@
 use super::api_json::Validated;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::fmt::Display;
 use utoipa::{IntoParams, ToSchema};
 use zod_rs::prelude::*;
+use zod_rs_util::{ValidationError, ValidationIssue};
 
 use crate::domain::contact::Contact;
 
@@ -91,11 +91,28 @@ impl Validated for EditContactBody {
     }
 }
 
+/// The pattern behind `#[zod(regex(r"\S"))]`. Every body field uses it to mean "not blank",
+/// and `#[zod(...)]` only accepts a literal, so keep this in step with those attributes.
+const NOT_BLANK_PATTERN: &str = r"\S";
+
+/// One failed rule as `field: reason`. The "not blank" rule is a regex, so zod would report
+/// `must match pattern \S`; that is translated, everything else keeps zod's own text.
+fn reason(issue: &ValidationIssue) -> String {
+    let message = match &issue.error {
+        ValidationError::InvalidFormat {
+            detail: Some(pattern),
+            ..
+        } if pattern == NOT_BLANK_PATTERN => "must not be blank".to_string(),
+        other => other.to_string(),
+    };
+    if issue.path.is_empty() {
+        message
+    } else {
+        format!("{}: {message}", issue.path.join("."))
+    }
+}
+
 /// Joins every failed rule into one message: `name: ...; email: ...`.
-fn join_reasons<I: Display>(issues: impl IntoIterator<Item = I>) -> String {
-    issues
-        .into_iter()
-        .map(|issue| issue.to_string())
-        .collect::<Vec<_>>()
-        .join("; ")
+fn join_reasons(issues: Vec<ValidationIssue>) -> String {
+    issues.iter().map(reason).collect::<Vec<_>>().join("; ")
 }

@@ -118,9 +118,9 @@ Los cuerpos de `POST` y `PUT` se validan **antes** de llegar al caso de uso, con
 
 | Campo | Regla |
 |---|---|
-| `name` (solo `POST`), `phone_number`, `email` | Debe contener al menos un carácter que no sea espacio en blanco (`regex(r"\S")`) |
+| `name` (solo `POST`), `phone_number`, `email` | Debe contener al menos un carácter que no sea espacio en blanco (`regex(r"\S")`); si falla, el mensaje es `<campo>: must not be blank` |
 
-* Se reportan **todos** los campos que fallan en una sola respuesta, separados por `; `, por ejemplo `{"error": "name: Invalid value: must match pattern \\S; email: Value is required but was not provided"}`. El orden de los campos no está garantizado.
+* Se reportan **todos** los campos que fallan en una sola respuesta, separados por `; `, por ejemplo `{"error": "name: must not be blank; email: Value is required but was not provided"}`. El orden de los campos no está garantizado. El mensaje de la regla "en blanco" se traduce a `must not be blank`; los demás (`Value is required...`, `Invalid input: expected string, received number`) son los de `zod-rs`.
 * Un campo ausente o de tipo incorrecto (`"name": 5`) también responde `422`. Los campos que sobran se ignoran.
 * El JSON mal formado (`400`) y el `content-type` incorrecto (`415`) se rechazan antes, al leer el cuerpo.
 * Estas reglas son un filtro temprano: **no son más estrictas que las del caso de uso**, que sigue siendo la autoridad final (CLI, TUI y API comparten sus reglas de negocio). Por eso no se valida el formato del correo ni longitudes máximas: el caso de uso no las exige, y exigirlas solo en la API haría que la API rechazara datos que la CLI y la TUI aceptan. Si se quieren, primero hay que endurecer el caso de uso.

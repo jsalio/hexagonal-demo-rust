@@ -106,11 +106,9 @@ async fn post_with_a_blank_field_returns_422_and_stores_nothing() {
     let (status, body) = send(&app, Method::POST, "/contacts", Some(blank)).await;
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(
-        as_json(&body)["error"]
-            .as_str()
-            .unwrap()
-            .starts_with("name:")
+    assert_eq!(
+        as_json(&body),
+        json!({ "error": "name: must not be blank" })
     );
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
@@ -125,8 +123,12 @@ async fn post_reports_every_blank_field_at_once() {
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let error = as_json(&body)["error"].as_str().unwrap().to_string();
-    for field in ["name:", "phone_number:", "email:"] {
-        assert!(error.contains(field), "{field} missing in: {error}");
+    for field in ["name", "phone_number", "email"] {
+        let expected = format!("{field}: must not be blank");
+        assert!(
+            error.contains(&expected),
+            "{expected:?} missing in: {error}"
+        );
     }
 }
 
@@ -139,11 +141,9 @@ async fn put_with_a_blank_field_returns_422() {
     let (status, body) = send(&app, Method::PUT, "/contacts/Jorge", Some(blank)).await;
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(
-        as_json(&body)["error"]
-            .as_str()
-            .unwrap()
-            .starts_with("phone_number:")
+    assert_eq!(
+        as_json(&body),
+        json!({ "error": "phone_number: must not be blank" })
     );
 }
 
