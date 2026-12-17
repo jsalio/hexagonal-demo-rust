@@ -26,7 +26,7 @@ fn main() {
     print!("\x1B[2J\x1B[1;1H");
     stdout().flush().expect("Failed to flush stdout");
 
-    let mut agenda = match Agenda::new(create_storage()) {
+    let agenda = match Agenda::new(create_storage()) {
         Ok(agenda) => agenda,
         Err(e) => {
             println!("Error: {:?}", e);
@@ -34,5 +34,5 @@ fn main() {
         }
     };
 
-    presentation::run(&mut agenda);
+    presentation::run(agenda);
 }

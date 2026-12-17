@@ -1,0 +1,26 @@
+mod dto;
+
+use std::io;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::routing::get;
+
+use crate::infrastructure::repository::agenda::Agenda;
+
+/// Serves the API on `localhost:3000` until the process stops.
+///
+/// Takes the agenda by value: every request runs on a pool thread that can outlive
+/// any borrow, so the server must own it, shared behind `Arc<Mutex<_>>`.
+pub fn run(agenda: Agenda) -> io::Result<()> {
+    let app = Router::new()
+        .route("/", get(|| async { "Hello, World!" }))
+        .with_state(Arc::new(Mutex::new(agenda)));
+
+    let runtime = tokio::runtime::Runtime::new()?;
+    runtime.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
+        println!("Server running on http://localhost:3000");
+        axum::serve(listener, app).await
+    })
+}
