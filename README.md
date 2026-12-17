@@ -1,6 +1,6 @@
 # Hexagonal Demo Rust (`mini_agend`)
 
-Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`, memoria) como de **presentación** (`TUI` con Ratatui, `CLI` clásica y una **API REST** con Axum).
+Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`, memoria) como de **presentación** (`TUI` con Ratatui, `CLI` clásica y una **API REST** con Axum). Una **interfaz web en React** (`web/`) consume esa API.
 
 ---
 
@@ -44,6 +44,7 @@ src/
 
 * **`domain/`** y **`application/`** no conocen detalles de SQLite, JSON, terminal ni frameworks UI.
 * Las presentaciones dependen del puerto `AgendaRespository` y de los casos de uso. La CLI y la TUI reciben `&mut dyn AgendaRespository`; la API recibe la `Agenda` **por valor**, porque el servidor debe ser su dueño mientras corre (se comparte entre peticiones como `Arc<Mutex<Agenda>>`, y para eso `IStorage` exige `Send`).
+* `web/` es un proyecto aparte (Vite + React + TypeScript) que solo habla con la API por HTTP: no comparte código con el crate de Rust. Ver [`web/README.md`](web/README.md).
 * La TUI (`tui`, activada por defecto) y la API (`api`, desactivada por defecto) son Cargo features opcionales para poder compilar otras presentaciones sin arrastrar dependencias innecesarias.
 
 ---
@@ -52,6 +53,7 @@ src/
 
 * Toolchain de Rust compatible con **edition 2024**.
 * `rusqlite` incluye la feature `bundled`, por lo que no necesitas tener `sqlite3` instalado en el sistema.
+* Solo para la interfaz web (`web/`): Node.js y npm (probado con Node 22).
 
 ---
 
@@ -145,6 +147,15 @@ Con el servidor en marcha:
 
 El documento se genera en compilación con `utoipa` a partir de las anotaciones `#[utoipa::path]` de `handler.rs` y de los tipos con `ToSchema` de `dto.rs`; `utoipa-swagger-ui` lo sirve (con la feature `vendored`, la interfaz va incluida y no se descarga nada al compilar). Al añadir o cambiar un endpoint hay que actualizar su anotación y registrarlo en `paths(...)` de `openapi.rs`; un test comprueba que los 4 endpoints actuales y sus códigos de respuesta figuran en el documento.
 
+### Interfaz web (React)
+
+Hay una interfaz en React que consume la API, en [`web/`](web/README.md):
+
+```bash
+cargo run --features api      # la API
+cd web && npm install && npm run dev   # http://localhost:5173
+```
+
 ### Compilar / ejecutar sin la feature `tui`
 
 ```bash
@@ -168,7 +179,7 @@ El archivo `env.sample` lista las variables soportadas y los únicos valores que
 | `STORAGE` | `json`           | Usa JSON; cualquier otro valor o ausencia usa SQLite (ambos en `agenda.db`). |
 | `UI`      | `cli`            | Usa la CLI; cualquier otro valor o ausencia usa la TUI. Se ignora sin la feature `tui`. `--cli` tiene prioridad. |
 | `UI`      | `api`            | Arranca la API REST. Solo existe con la feature `api`; sin ella se ignora. Equivale al argumento `--api`. `--cli` tiene prioridad. |
-| `API_PORT` | número `1`–`65535` | Puerto de la API (solo con `UI=api` / `--api`). Por defecto `3000`; vacío equivale a no definirlo. Un valor inválido detiene el servidor con un error. |
+| `API_PORT` | número `1`–`65535` | Puerto de la API (solo con `UI=api` / `--api`). Por defecto `3000`; vacío equivale a no definirlo. Un valor inválido detiene el servidor con un error. La interfaz web de desarrollo (`web/`) lee este mismo valor del `.env` para saber a dónde reenviar. |
 
 La app carga `.env` al arrancar (lo busca en el directorio actual y en sus padres), así que basta con:
 
@@ -216,5 +227,8 @@ cargo test --features api
 
 # Generar documentación Rustdoc
 cargo doc --no-deps
+
+# Tests de la interfaz web (no necesitan la API en marcha)
+cd web && npm test
 ```
 
