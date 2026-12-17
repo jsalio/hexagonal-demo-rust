@@ -1,0 +1,6 @@
+node_modules
+dist
+
+# The repository's root .gitignore excludes every *.json; the web app needs its own
+# (package.json, package-lock.json, tsconfig.json).
+!*.json
