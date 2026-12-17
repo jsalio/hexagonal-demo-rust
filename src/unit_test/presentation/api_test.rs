@@ -76,7 +76,7 @@ async fn post_a_duplicate_returns_409() {
     let (status, body) = send(&app, Method::POST, "/contacts", Some(jorge())).await;
 
     assert_eq!(status, StatusCode::CONFLICT);
-    assert_eq!(body, "Contact already exists");
+    assert_eq!(as_json(&body), json!({ "error": "Contact already exists" }));
 }
 
 #[tokio::test]
@@ -87,7 +87,7 @@ async fn post_with_a_blank_field_returns_422_and_stores_nothing() {
     let (status, body) = send(&app, Method::POST, "/contacts", Some(blank)).await;
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(body, "Name is empty");
+    assert_eq!(as_json(&body), json!({ "error": "Name is empty" }));
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
 }
@@ -134,7 +134,7 @@ async fn put_an_unknown_contact_returns_404() {
     let (status, body) = send(&app, Method::PUT, "/contacts/Nadie", Some(update)).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(body, "Contact not found");
+    assert_eq!(as_json(&body), json!({ "error": "Contact not found" }));
 }
 
 #[tokio::test]

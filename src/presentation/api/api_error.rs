@@ -1,7 +1,10 @@
-use axum::{http::StatusCode, response::IntoResponse};
+use axum::{Json, http::StatusCode, response::IntoResponse};
+use serde_json::json;
 
 use crate::domain::error::AgendaError;
+
 const INTERNAL_ERROR_MESSAGE: &str = "Internal server error";
+
 pub struct ApiError(pub AgendaError);
 
 impl From<AgendaError> for ApiError {
@@ -11,21 +14,21 @@ impl From<AgendaError> for ApiError {
 }
 
 impl IntoResponse for ApiError {
+    /// Answers `{"error": "<message>"}` with the status that matches the error.
     fn into_response(self) -> axum::response::Response {
-        match self.0 {
-            AgendaError::Storage(_) => {
-                (StatusCode::INTERNAL_SERVER_ERROR, INTERNAL_ERROR_MESSAGE).into_response()
-            }
-            AgendaError::AlreadyExists => {
-                (StatusCode::CONFLICT, self.0.to_string()).into_response()
-            }
-            AgendaError::EmailIsEmpty | AgendaError::NameIsEmpty | AgendaError::PhoneIsEmpty => {
-                (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string()).into_response()
-            }
-            AgendaError::NotFound => (StatusCode::NOT_FOUND, self.0.to_string()).into_response(),
-            AgendaError::IncorrectData => {
-                (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string()).into_response()
-            }
-        }
+        let (status, message) = match self.0 {
+            // Storage details (paths, SQL errors) must not reach the client.
+            AgendaError::Storage(_) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                INTERNAL_ERROR_MESSAGE.to_string(),
+            ),
+            AgendaError::AlreadyExists => (StatusCode::CONFLICT, self.0.to_string()),
+            AgendaError::NotFound => (StatusCode::NOT_FOUND, self.0.to_string()),
+            AgendaError::EmailIsEmpty
+            | AgendaError::NameIsEmpty
+            | AgendaError::PhoneIsEmpty
+            | AgendaError::IncorrectData => (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string()),
+        };
+        (status, Json(json!({ "error": message }))).into_response()
     }
 }
