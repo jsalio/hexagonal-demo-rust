@@ -6,7 +6,7 @@ pub mod tui;
 
 use std::env;
 
-use crate::infrastructure::repository::agenda::Agenda;
+use crate::application::ports::contact_base::ContactRepositoryStore;
 
 /// Available presentation drivers for the application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,20 +50,21 @@ impl PresentationMode {
     }
 }
 
-/// Starts the selected presentation driver. Takes ownership of the agenda because the
+/// Starts the selected presentation driver. Takes ownership of the store because the
 /// API server must own it for as long as it runs; the CLI and TUI only borrow it.
-pub fn run(mut agenda: Agenda) {
+/// The store is `Send` so the API can move it between its worker threads.
+pub fn run(mut store: Box<dyn ContactRepositoryStore + Send>) {
     match PresentationMode::from_env_and_args() {
-        PresentationMode::Cli => cli::run(&mut agenda),
+        PresentationMode::Cli => cli::run(&mut *store),
         #[cfg(feature = "tui")]
         PresentationMode::Tui => {
-            if let Err(err) = tui::run(&mut agenda) {
+            if let Err(err) = tui::run(&mut *store) {
                 eprintln!("TUI error: {err}");
             }
         }
         #[cfg(feature = "api")]
         PresentationMode::Api => {
-            if let Err(err) = api::run(agenda) {
+            if let Err(err) = api::run(store) {
                 eprintln!("API error: {err}");
             }
         }

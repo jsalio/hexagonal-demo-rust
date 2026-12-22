@@ -1,18 +1,16 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::{
-    domain::contact::Contact,
-    infrastructure::repository::agenda::Agenda,
+    domain::{contact::Contact, error::StorageError},
     presentation::tui::state::{AppState, FormField, FormMode, Msg, Screen},
     unit_test::helpers::stub_storage::StubStorage,
 };
 
-fn agenda_with(initial: Vec<Contact>) -> Agenda {
-    Agenda::new(Box::new(StubStorage {
-        initial,
+fn agenda_with(initial: Vec<Contact>) -> StubStorage {
+    StubStorage {
+        contacts: initial,
         ..Default::default()
-    }))
-    .unwrap()
+    }
 }
 
 fn contact(name: &str, phone: &str, email: &str) -> Contact {
@@ -27,11 +25,11 @@ fn type_text(app: &mut AppState<'_>, text: &str) {
 
 #[test]
 fn when_initialized_with_contacts_first_row_is_selected() {
-    let mut agenda = agenda_with(vec![
+    let mut stub = agenda_with(vec![
         contact("Jorge", "111", "jorge@mail.com"),
         contact("Ana", "222", "ana@mail.com"),
     ]);
-    let app = AppState::new(&mut agenda);
+    let app = AppState::new(&mut stub);
 
     assert_eq!(app.contacts().len(), 2);
     assert_eq!(app.selected_index(), Some(0));
@@ -40,11 +38,11 @@ fn when_initialized_with_contacts_first_row_is_selected() {
 
 #[test]
 fn when_moving_selection_it_clamps_within_bounds() {
-    let mut agenda = agenda_with(vec![
+    let mut stub = agenda_with(vec![
         contact("Jorge", "111", "jorge@mail.com"),
         contact("Ana", "222", "ana@mail.com"),
     ]);
-    let mut app = AppState::new(&mut agenda);
+    let mut app = AppState::new(&mut stub);
 
     app.update(Msg::MoveUp);
     assert_eq!(app.selected_index(), Some(0));
@@ -75,6 +73,36 @@ fn when_searching_it_filters_live_and_esc_clears_filter() {
     assert_eq!(app.screen(), &Screen::List);
     assert_eq!(app.search_query(), "");
     assert_eq!(app.contacts().len(), 2);
+}
+
+#[test]
+fn when_searching_the_total_still_counts_every_contact() {
+    let mut agenda = agenda_with(vec![
+        contact("Jorge", "111", "jorge@mail.com"),
+        contact("Ana", "222", "ana@mail.com"),
+    ]);
+    let mut app = AppState::new(&mut agenda);
+
+    app.update(Msg::OpenSearch);
+    type_text(&mut app, "an");
+
+    assert_eq!(app.contacts().len(), 1);
+    assert_eq!(app.total_count(), 2);
+}
+
+#[test]
+fn when_the_storage_cannot_be_read_the_table_is_empty_and_the_status_shows_the_error() {
+    let mut stub = StubStorage {
+        read_error: Some(StorageError::Io("disk full".into())),
+        ..Default::default()
+    };
+
+    let app = AppState::new(&mut stub);
+
+    assert!(app.contacts().is_empty());
+    let status = app.status().expect("the error is shown");
+    assert!(status.is_error);
+    assert!(status.text.contains("disk full"), "{}", status.text);
 }
 
 #[test]

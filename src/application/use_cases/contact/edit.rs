@@ -1,6 +1,6 @@
 use crate::{
-    application::ports::agenda_repository::AgendaRespository, domain::contact::Contact,
-    domain::error::AgendaError,
+    application::ports::contact_base::ContactRepositoryStore,
+    domain::{contact::Contact, error::AgendaError},
 };
 
 /// Use case that validates and applies an edit to an existing [`Contact`] in an
@@ -12,7 +12,7 @@ pub struct EditContact<'a> {
     /// Contact with the new data; its name identifies the contact to edit.
     contact: Contact,
     /// Mutable reference to the repository where the contact is updated.
-    agenda_repository: &'a mut dyn AgendaRespository,
+    agenda_repository: &'a mut dyn ContactRepositoryStore,
 }
 
 /// Execution contract for the edit-contact use case.
@@ -35,7 +35,7 @@ impl<'a> EditContact<'a> {
         name: String,
         phone: String,
         email: String,
-        agenda_repository: &'a mut dyn AgendaRespository,
+        agenda_repository: &'a mut dyn ContactRepositoryStore,
     ) -> Self {
         EditContact {
             contact: Contact::new(name, phone, email),
@@ -59,7 +59,10 @@ impl<'a> EditContact<'a> {
         if self.contact.email.trim().is_empty() {
             return Err(AgendaError::EmailIsEmpty);
         }
-        if !self.agenda_repository.exists(&self.contact.name) {
+        if !self
+            .agenda_repository
+            .exists(&|c| c.name.trim() == self.contact.name.trim())?
+        {
             return Err(AgendaError::NotFound);
         }
         Ok(())
@@ -70,8 +73,7 @@ impl EditContactUseCase for EditContact<'_> {
     fn execute(&mut self) -> Result<Contact, AgendaError> {
         match self.is_valid_request() {
             Ok(()) => {
-                self.agenda_repository
-                    .edit(&self.contact.name, self.contact.clone())?;
+                self.agenda_repository.update(&self.contact)?;
                 Ok(self.contact.clone())
             }
             Err(err) => Err(err),

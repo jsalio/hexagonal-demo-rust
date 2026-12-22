@@ -5,15 +5,15 @@ use std::io;
 
 use crossterm::event::{self, Event, KeyEventKind};
 
-use crate::application::ports::agenda_repository::AgendaRespository;
+use crate::application::ports::contact_base::ContactRepositoryStore;
 use state::AppState;
 
 /// Launches the Ratatui TUI against the given repository and restores the
 /// terminal when exiting (including on panics).
-pub fn run(agenda: &mut dyn AgendaRespository) -> io::Result<()> {
+pub fn run(store: &mut dyn ContactRepositoryStore) -> io::Result<()> {
     install_panic_hook();
     let mut terminal = ratatui::init();
-    let mut app = AppState::new(agenda);
+    let mut app = AppState::new(store);
 
     let result = loop {
         if let Err(err) = terminal.draw(|frame| ui::render(&mut app, frame)) {

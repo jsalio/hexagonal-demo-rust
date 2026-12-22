@@ -11,18 +11,20 @@ use axum::routing::{get, put};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::infrastructure::repository::agenda::Agenda;
+use crate::application::ports::contact_base::ContactRepositoryStore;
 use crate::presentation::api::handler::{
     create, edit, list_or_search, method_not_allowed, not_found, remove,
 };
 use crate::presentation::api::openapi::ApiDoc;
 
-type SharedAgenda = Arc<Mutex<Agenda>>;
+/// The contact store shared by every request. It is a trait object so the handlers do not
+/// depend on any storage, and it is `Send` so tokio can move it between worker threads.
+type SharedStore = Arc<Mutex<Box<dyn ContactRepositoryStore + Send>>>;
 
-/// Builds the router with every route and the shared agenda as state.
+/// Builds the router with every route and the shared store as state.
 ///
 /// Kept apart from [`run`] so tests can drive the exact same routes without opening a port.
-pub(crate) fn router(agenda: SharedAgenda) -> Router {
+pub(crate) fn router(store: SharedStore) -> Router {
     Router::new()
         .route("/", get(|| async { "Hello, World!" }))
         .route("/contacts", get(list_or_search).post(create))
@@ -30,7 +32,7 @@ pub(crate) fn router(agenda: SharedAgenda) -> Router {
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
-        .with_state(agenda)
+        .with_state(store)
 }
 
 /// Port used when `API_PORT` is not set.
@@ -55,11 +57,11 @@ pub(crate) fn port_from(value: Option<&str>) -> io::Result<u16> {
 /// Serves the API on `127.0.0.1` at the port from `API_PORT` (3000 by default) until the
 /// process stops.
 ///
-/// Takes the agenda by value: every request runs on a pool thread that can outlive
+/// Takes the store by value: every request runs on a pool thread that can outlive
 /// any borrow, so the server must own it, shared behind `Arc<Mutex<_>>`.
-pub fn run(agenda: Agenda) -> io::Result<()> {
+pub fn run(store: Box<dyn ContactRepositoryStore + Send>) -> io::Result<()> {
     let port = port_from(std::env::var("API_PORT").ok().as_deref())?;
-    let app = router(Arc::new(Mutex::new(agenda)));
+    let app = router(Arc::new(Mutex::new(store)));
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.block_on(async {

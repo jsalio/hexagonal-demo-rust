@@ -3,7 +3,7 @@ use ratatui::widgets::TableState;
 
 use crate::{
     application::{
-        ports::agenda_repository::AgendaRespository,
+        ports::contact_base::ContactRepositoryStore,
         use_cases::contact::{
             create::{CreateContact, CreateContactUseCase},
             edit::{EditContact, EditContactUseCase},
@@ -140,9 +140,12 @@ pub enum Msg {
 
 /// Elm-style application state for the Ratatui presentation.
 pub struct AppState<'a> {
-    agenda: &'a mut dyn AgendaRespository,
+    store: &'a mut dyn ContactRepositoryStore,
     screen: Screen,
+    /// Contacts shown in the table: all of them, or those matching `search_query`.
     contacts: Vec<Contact>,
+    /// How many contacts the store holds, whatever the search filter is.
+    total: usize,
     table_state: TableState,
     search_query: String,
     form: Option<ContactForm>,
@@ -151,23 +154,23 @@ pub struct AppState<'a> {
 }
 
 impl<'a> AppState<'a> {
-    pub fn new(agenda: &'a mut dyn AgendaRespository) -> Self {
-        let contacts = ListContacts::new(agenda).execute().to_vec();
-        let mut table_state = TableState::default();
-        if !contacts.is_empty() {
-            table_state.select(Some(0));
-        }
-
-        Self {
-            agenda,
+    /// Builds the state and loads the contacts. If the storage cannot be read, the table
+    /// starts empty and the status bar shows the error; every later action reads the storage
+    /// again, so nothing is hidden.
+    pub fn new(store: &'a mut dyn ContactRepositoryStore) -> Self {
+        let mut app = Self {
+            store,
             screen: Screen::List,
-            contacts,
-            table_state,
+            contacts: Vec::new(),
+            total: 0,
+            table_state: TableState::default(),
             search_query: String::new(),
             form: None,
             status: None,
             should_quit: false,
-        }
+        };
+        app.refresh_contacts();
+        app
     }
 
     pub fn screen(&self) -> &Screen {
@@ -200,7 +203,7 @@ impl<'a> AppState<'a> {
     }
 
     pub fn total_count(&self) -> usize {
-        self.agenda.count()
+        self.total
     }
 
     pub fn should_quit(&self) -> bool {
@@ -370,8 +373,8 @@ impl<'a> AppState<'a> {
         let email = form.email.clone();
 
         let result = match mode {
-            FormMode::Create => CreateContact::new(name, phone, email, self.agenda).execute(),
-            FormMode::Edit => EditContact::new(name, phone, email, self.agenda).execute(),
+            FormMode::Create => CreateContact::new(name, phone, email, &mut *self.store).execute(),
+            FormMode::Edit => EditContact::new(name, phone, email, &mut *self.store).execute(),
         };
 
         match result {
@@ -382,12 +385,14 @@ impl<'a> AppState<'a> {
                 };
                 self.form = None;
                 self.screen = Screen::List;
-                self.refresh_contacts();
-                self.select_by_name(&contact.name);
+                // The success message goes first: if reloading the table fails, that error
+                // replaces it instead of being hidden by it.
                 self.status = Some(StatusMessage::info(format!(
                     "Contact '{}' {action}",
                     contact.name
                 )));
+                self.refresh_contacts();
+                self.select_by_name(&contact.name);
             }
             Err(err) => {
                 if let Some(form) = self.form.as_mut() {
@@ -420,11 +425,11 @@ impl<'a> AppState<'a> {
             return;
         };
         let target = name.clone();
-        match RemoveContact::new(target.clone(), self.agenda).execute() {
+        match RemoveContact::new(target.clone(), &mut *self.store).execute() {
             Ok(()) => {
                 self.screen = Screen::List;
-                self.refresh_contacts();
                 self.status = Some(StatusMessage::info(format!("Contact '{target}' deleted")));
+                self.refresh_contacts();
             }
             Err(err) => {
                 self.screen = Screen::List;
@@ -433,12 +438,21 @@ impl<'a> AppState<'a> {
         }
     }
 
+    /// Reloads the table (and the total) from the store. If the store cannot be read, the
+    /// table is left as it was and the error goes to the status bar.
     fn refresh_contacts(&mut self) {
-        self.contacts = if self.search_query.is_empty() {
-            ListContacts::new(self.agenda).execute().to_vec()
+        let loaded = if self.search_query.is_empty() {
+            ListContacts::new(&*self.store).execute()
         } else {
-            SearchContacts::new(self.search_query.clone(), self.agenda).execute()
+            SearchContacts::new(self.search_query.clone(), &*self.store).execute()
         };
+        match loaded {
+            Ok(contacts) => self.contacts = contacts,
+            Err(err) => self.status = Some(StatusMessage::error(err.to_string())),
+        }
+        if let Ok(total) = self.store.count(&|_| true) {
+            self.total = total;
+        }
 
         if self.contacts.is_empty() {
             self.table_state.select(None);

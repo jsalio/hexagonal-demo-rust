@@ -7,11 +7,12 @@ use axum::{
 };
 
 use super::{
-    SharedAgenda,
+    SharedStore,
     api_error::ApiError,
     api_json::ApiJson,
     dto::{ContactResponse, CreateContactBody, EditContactBody, ErrorBody, ListParams},
 };
+use crate::application::ports::contact_base::ContactRepositoryStore;
 use crate::application::use_cases::contact::{
     create::{CreateContact, CreateContactUseCase},
     edit::{EditContact, EditContactUseCase},
@@ -19,13 +20,13 @@ use crate::application::use_cases::contact::{
     remove::{RemoveContact, RemoveContactUseCase},
     search::{SearchContacts, SearchContactsUseCase},
 };
-use crate::infrastructure::repository::agenda::Agenda;
 
-/// Locks the agenda. If another request panicked while holding the lock (the mutex is
-/// "poisoned"), we keep going instead of failing every later request: `Agenda` persists
-/// before it commits in memory, so its state is still consistent.
-fn lock(agenda: &SharedAgenda) -> MutexGuard<'_, Agenda> {
-    agenda.lock().unwrap_or_else(PoisonError::into_inner)
+/// Locks the store. If another request panicked while holding the lock (the mutex is
+/// "poisoned"), we keep going instead of failing every later request: the lock only
+/// serialises access inside this process, and the storage applies each operation as a
+/// whole, so a panic in another request cannot leave the stored data half written.
+fn lock(store: &SharedStore) -> MutexGuard<'_, Box<dyn ContactRepositoryStore + Send>> {
+    store.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// List or search contacts
@@ -38,18 +39,21 @@ fn lock(agenda: &SharedAgenda) -> MutexGuard<'_, Agenda> {
     params(ListParams),
     responses(
         (status = 200, description = "The matching contacts, in insertion order", body = Vec<ContactResponse>),
+        (status = 500, description = "The storage failed; details stay in the server log", body = ErrorBody),
     )
 )]
 pub async fn list_or_search(
-    State(agenda): State<SharedAgenda>,
+    State(store): State<SharedStore>,
     Query(params): Query<ListParams>,
-) -> Json<Vec<ContactResponse>> {
-    let agenda = lock(&agenda);
+) -> Result<Json<Vec<ContactResponse>>, ApiError> {
+    let store = lock(&store);
     let contacts = match params.q {
-        Some(query) => SearchContacts::new(query, &*agenda).execute(),
-        None => ListContacts::new(&*agenda).execute().to_vec(),
+        Some(query) => SearchContacts::new(query, &**store).execute()?,
+        None => ListContacts::new(&**store).execute()?,
     };
-    Json(contacts.into_iter().map(ContactResponse::from).collect())
+    Ok(Json(
+        contacts.into_iter().map(ContactResponse::from).collect(),
+    ))
 }
 
 /// Create a contact
@@ -68,12 +72,12 @@ pub async fn list_or_search(
     )
 )]
 pub async fn create(
-    State(agenda): State<SharedAgenda>,
+    State(store): State<SharedStore>,
     ApiJson(body): ApiJson<CreateContactBody>,
 ) -> Result<(StatusCode, Json<ContactResponse>), ApiError> {
-    let mut agenda = lock(&agenda);
+    let mut store = lock(&store);
     let contact =
-        CreateContact::new(body.name, body.phone_number, body.email, &mut *agenda).execute()?;
+        CreateContact::new(body.name, body.phone_number, body.email, &mut **store).execute()?;
     Ok((StatusCode::CREATED, Json(contact.into())))
 }
 
@@ -96,12 +100,12 @@ pub async fn create(
     )
 )]
 pub async fn edit(
-    State(agenda): State<SharedAgenda>,
+    State(store): State<SharedStore>,
     Path(name): Path<String>,
     ApiJson(body): ApiJson<EditContactBody>,
 ) -> Result<Json<ContactResponse>, ApiError> {
-    let mut agenda = lock(&agenda);
-    let contact = EditContact::new(name, body.phone_number, body.email, &mut *agenda).execute()?;
+    let mut store = lock(&store);
+    let contact = EditContact::new(name, body.phone_number, body.email, &mut **store).execute()?;
     Ok(Json(contact.into()))
 }
 
@@ -118,11 +122,11 @@ pub async fn edit(
     )
 )]
 pub async fn remove(
-    State(agenda): State<SharedAgenda>,
+    State(store): State<SharedStore>,
     Path(name): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    let mut agenda = lock(&agenda);
-    RemoveContact::new(name, &mut *agenda).execute()?;
+    let mut store = lock(&store);
+    RemoveContact::new(name, &mut **store).execute()?;
     Ok(StatusCode::NO_CONTENT)
 }
 

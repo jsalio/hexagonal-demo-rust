@@ -8,18 +8,20 @@ mod unit_test;
 use std::env;
 use std::io::{self, Write, stdout};
 
-use crate::application::ports::storage::IStorage;
-use crate::infrastructure::repository::agenda::Agenda;
-use crate::infrastructure::storage::json_storage::JsonStorage;
-use crate::infrastructure::storage::sqlite_storage::SqliteStorage;
+use crate::application::ports::contact_base::ContactRepositoryStore;
+use crate::domain::error::StorageError;
+use crate::infrastructure::storage::db::contact_store::SqliteContactStore;
+use crate::infrastructure::storage::json_contact_store::JsonContactStore;
 
-fn create_storage() -> Box<dyn IStorage> {
+/// Builds the store chosen by `STORAGE`: `json` for the JSON file, anything else (or unset)
+/// for SQLite. Only this function knows the concrete types.
+fn create_store() -> Result<Box<dyn ContactRepositoryStore + Send>, StorageError> {
     const FILENAME: &str = "agenda.db";
-    let storage: Box<dyn IStorage> = match env::var("STORAGE").as_deref() {
-        Ok("json") => Box::new(JsonStorage::new(FILENAME.to_string())),
-        _ => Box::new(SqliteStorage::new(FILENAME).unwrap()),
+    let store: Box<dyn ContactRepositoryStore + Send> = match env::var("STORAGE").as_deref() {
+        Ok("json") => Box::new(JsonContactStore::new(FILENAME.to_string())),
+        _ => Box::new(SqliteContactStore::new(FILENAME)?),
     };
-    storage
+    Ok(store)
 }
 
 /// Loads `.env` (searched in the current directory and its parents) into the process
@@ -39,13 +41,13 @@ fn main() {
 
     load_env_file();
 
-    let agenda = match Agenda::new(create_storage()) {
-        Ok(agenda) => agenda,
+    let store = match create_store() {
+        Ok(store) => store,
         Err(e) => {
             println!("Error: {:?}", e);
             return;
         }
     };
 
-    presentation::run(agenda);
+    presentation::run(store);
 }

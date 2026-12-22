@@ -1,4 +1,4 @@
-use crate::{application::ports::agenda_repository::AgendaRespository, domain::error::AgendaError};
+use crate::{application::ports::contact_base::ContactRepositoryStore, domain::error::AgendaError};
 
 /// Use case that removes an existing contact from an [`AgendaRespository`].
 ///
@@ -7,7 +7,7 @@ pub struct RemoveContact<'a> {
     /// Name of the contact to remove.
     name: String,
     /// Mutable reference to the repository the contact is removed from.
-    agenda_repository: &'a mut dyn AgendaRespository,
+    agenda_repository: &'a mut dyn ContactRepositoryStore,
 }
 
 /// Execution contract for the remove-contact use case.
@@ -23,7 +23,7 @@ pub trait RemoveContactUseCase {
 
 impl<'a> RemoveContact<'a> {
     /// Creates a new [`RemoveContact`] use case for the contact called `name`.
-    pub fn new(name: String, agenda_repository: &'a mut dyn AgendaRespository) -> Self {
+    pub fn new(name: String, agenda_repository: &'a mut dyn ContactRepositoryStore) -> Self {
         RemoveContact {
             name,
             agenda_repository,
@@ -39,7 +39,10 @@ impl<'a> RemoveContact<'a> {
         if self.name.trim().is_empty() {
             return Err(AgendaError::NameIsEmpty);
         }
-        if !self.agenda_repository.exists(&self.name) {
+        if !self
+            .agenda_repository
+            .exists(&|contact| contact.name == self.name)?
+        {
             return Err(AgendaError::NotFound);
         }
         Ok(())
@@ -49,6 +52,8 @@ impl<'a> RemoveContact<'a> {
 impl RemoveContactUseCase for RemoveContact<'_> {
     fn execute(&mut self) -> Result<(), AgendaError> {
         self.is_valid_request()?;
-        self.agenda_repository.remove_contact(&self.name)
+        self.agenda_repository
+            .delete_one(&|contact| contact.name == self.name)?;
+        Ok(())
     }
 }

@@ -1,6 +1,5 @@
 //! Use case for creating and storing a new contact.
-
-use crate::application::ports::agenda_repository::AgendaRespository;
+use crate::application::ports::contact_base::ContactRepositoryStore;
 use crate::domain::contact::Contact;
 use crate::domain::error::AgendaError;
 
@@ -9,7 +8,7 @@ pub struct CreateContact<'a> {
     /// Contact constructed from the input data.
     contact: Contact,
     /// Mutable reference to the repository where the contact will be stored.
-    agenda_repository: &'a mut dyn AgendaRespository,
+    agenda_repository: &'a mut dyn ContactRepositoryStore,
 }
 
 /// Execution contract for the create-contact use case.
@@ -29,7 +28,7 @@ impl<'a> CreateContact<'a> {
         name: String,
         phone: String,
         email: String,
-        agenda_repository: &'a mut dyn AgendaRespository,
+        agenda_repository: &'a mut dyn ContactRepositoryStore,
     ) -> Self {
         Self {
             contact: Contact::new(name, phone, email),
@@ -53,7 +52,10 @@ impl<'a> CreateContact<'a> {
         if self.contact.email.trim().is_empty() {
             return Err(AgendaError::EmailIsEmpty);
         }
-        if self.agenda_repository.exists(&self.contact.name) {
+        if self
+            .agenda_repository
+            .exists(&|c| c.name.trim() == self.contact.name.trim())?
+        {
             return Err(AgendaError::AlreadyExists);
         }
         Ok(())
@@ -69,7 +71,7 @@ impl<'a> CreateContactUseCase for CreateContact<'a> {
     fn execute(&mut self) -> Result<Contact, AgendaError> {
         match self.is_valid_request() {
             Ok(()) => {
-                self.agenda_repository.add_contact(self.contact.clone())?;
+                self.agenda_repository.save(&self.contact)?;
                 Ok(self.contact.clone())
             }
             Err(err) => Err(err),

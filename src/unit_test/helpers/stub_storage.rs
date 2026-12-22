@@ -1,33 +1,90 @@
-use std::sync::{Arc, Mutex};
+use crate::{
+    application::ports::repository_base::{
+        ErrorType, ReadOperations, RepositoryBase, WriteOperations,
+    },
+    domain::{
+        contact::Contact,
+        error::{AgendaError, StorageError},
+    },
+};
 
-use crate::application::ports::storage::IStorage;
-use crate::domain::contact::Contact;
-use crate::domain::error::StorageError;
-
-/// Configurable test double for `IStorage`.
 #[derive(Default)]
 pub struct StubStorage {
-    /// Contacts returned by `load` when `load_error` is `None`.
-    pub initial: Vec<Contact>,
-    pub load_error: Option<StorageError>,
-    pub save_error: Option<StorageError>,
-    /// Every list received by a successful `save` (shared so tests can inspect it).
-    pub saved: Arc<Mutex<Vec<Vec<Contact>>>>, //Mutex<RefCell<Vec<Vec<Contact>>>>,
+    pub contacts: Vec<Contact>, // antes `initial`; ahora es también el estado final
+    pub read_error: Option<StorageError>, // antes `load_error`
+    pub write_error: Option<StorageError>, // antes `save_error`
 }
 
-impl IStorage for StubStorage {
-    fn load(&self) -> Result<Vec<Contact>, StorageError> {
-        match &self.load_error {
-            Some(error) => Err(error.clone()),
-            None => Ok(self.initial.clone()),
+impl ErrorType for StubStorage {
+    type Error = AgendaError;
+}
+
+impl StubStorage {
+    fn readable(&self) -> Result<&[Contact], AgendaError> {
+        match &self.read_error {
+            Some(error) => Err(error.clone().into()),
+            None => Ok(&self.contacts),
         }
     }
-
-    fn save(&self, contacts: &[Contact]) -> Result<(), StorageError> {
-        if let Some(error) = &self.save_error {
-            return Err(error.clone());
+    fn writable(&mut self) -> Result<&mut Vec<Contact>, AgendaError> {
+        match &self.write_error {
+            Some(error) => Err(error.clone().into()),
+            None => Ok(&mut self.contacts),
         }
-        self.saved.lock().unwrap().push(contacts.to_vec());
+    }
+}
+
+impl ReadOperations<Contact> for StubStorage {
+    fn all(&self) -> Result<Vec<Contact>, AgendaError> {
+        Ok(self.readable()?.to_vec())
+    }
+    fn filter(&self, pred: &dyn Fn(&Contact) -> bool) -> Result<Vec<Contact>, AgendaError> {
+        Ok(self
+            .readable()?
+            .iter()
+            .filter(|c| pred(c))
+            .cloned()
+            .collect())
+    }
+    fn one(&self, pred: &dyn Fn(&Contact) -> bool) -> Result<Option<Contact>, AgendaError> {
+        Ok(self.readable()?.iter().find(|c| pred(c)).cloned())
+    }
+    fn exists(&self, pred: &dyn Fn(&Contact) -> bool) -> Result<bool, AgendaError> {
+        Ok(self.readable()?.iter().any(pred))
+    }
+    fn count(&self, pred: &dyn Fn(&Contact) -> bool) -> Result<usize, AgendaError> {
+        Ok(self.readable()?.iter().filter(|c| pred(c)).count())
+    }
+}
+impl WriteOperations<Contact> for StubStorage {
+    fn save(&mut self, entity: &Contact) -> Result<(), AgendaError> {
+        self.writable()?.push(entity.clone());
+        Ok(())
+    }
+    fn update(&mut self, entity: &Contact) -> Result<(), AgendaError> {
+        let slot = self
+            .writable()?
+            .iter_mut()
+            .find(|c| c.name == entity.name)
+            .ok_or(AgendaError::NotFound)?;
+        *slot = entity.clone();
+        Ok(())
+    }
+    fn delete(&mut self, entity: &Contact) -> Result<(), AgendaError> {
+        self.delete_one(&|c| c.name == entity.name)
+    }
+    fn delete_one(&mut self, pred: &dyn Fn(&Contact) -> bool) -> Result<(), AgendaError> {
+        let contacts = self.writable()?;
+        let idx = contacts
+            .iter()
+            .position(pred)
+            .ok_or(AgendaError::NotFound)?;
+        contacts.remove(idx);
+        Ok(())
+    }
+    fn clear(&mut self) -> Result<(), AgendaError> {
+        self.writable()?.clear();
         Ok(())
     }
 }
+impl RepositoryBase<Contact> for StubStorage {}

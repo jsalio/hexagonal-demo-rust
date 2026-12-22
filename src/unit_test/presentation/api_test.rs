@@ -9,22 +9,20 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use crate::application::ports::storage::IStorage;
-use crate::domain::error::StorageError;
-use crate::infrastructure::repository::agenda::Agenda;
-use crate::infrastructure::storage::memory_storage::MemoryStorage;
 use crate::presentation::api::{port_from, router};
 use crate::unit_test::helpers::stub_storage::StubStorage;
+use crate::{
+    application::ports::contact_base::ContactRepositoryStore, domain::error::StorageError,
+};
 
-/// A router wired exactly like the real one, but backed by an in-memory storage.
+/// A router wired exactly like the real one, but backed by an in-memory store.
 fn app() -> Router {
-    app_with(Box::new(MemoryStorage::default()))
+    app_with(StubStorage::default())
 }
 
-/// Same router, backed by the given storage (e.g. one that fails on save).
-fn app_with(storage: Box<dyn IStorage>) -> Router {
-    let agenda = Agenda::new(storage).unwrap();
-    router(Arc::new(Mutex::new(agenda)))
+/// Same router, backed by the given store (e.g. one that fails on write).
+fn app_with(storage: impl ContactRepositoryStore + Send + 'static) -> Router {
+    router(Arc::new(Mutex::new(Box::new(storage))))
 }
 
 /// Sends one request through the router (no socket involved) and returns the status
@@ -249,21 +247,40 @@ async fn get_with_q_searches_by_name_ignoring_case() {
 #[tokio::test]
 async fn a_storage_failure_returns_500_without_leaking_its_details() {
     let failing = StubStorage {
-        save_error: Some(StorageError::Io(
+        write_error: Some(StorageError::Io(
             "disk full at /secret/path/agenda.db".into(),
         )),
         ..Default::default()
     };
-    let app = app_with(Box::new(failing));
+    let app = app_with(failing);
 
     let (status, body) = send(&app, Method::POST, "/contacts", Some(jorge())).await;
 
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(as_json(&body), json!({ "error": "Internal server error" }));
     assert!(!body.contains("disk full") && !body.contains("/secret/path"));
-    // The failed save must not leave the contact behind in memory.
+    // The failed write must not leave the contact behind in the store.
     let (_, list) = send(&app, Method::GET, "/contacts", None).await;
     assert_eq!(as_json(&list), json!([]));
+}
+
+#[tokio::test]
+async fn a_read_failure_on_list_and_search_returns_500_without_leaking_its_details() {
+    for uri in ["/contacts", "/contacts?q=ana"] {
+        let failing = StubStorage {
+            read_error: Some(StorageError::FormatError(
+                "corrupt data at /secret/path/agenda.db".into(),
+            )),
+            ..Default::default()
+        };
+        let app = app_with(failing);
+
+        let (status, body) = send(&app, Method::GET, uri, None).await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "GET {uri}");
+        assert_eq!(as_json(&body), json!({ "error": "Internal server error" }));
+        assert!(!body.contains("corrupt") && !body.contains("/secret/path"));
+    }
 }
 
 #[tokio::test]
