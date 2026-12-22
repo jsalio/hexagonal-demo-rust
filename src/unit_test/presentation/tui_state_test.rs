@@ -191,3 +191,83 @@ fn when_ctrl_c_is_pressed_map_key_returns_quit() {
 
     assert_eq!(app.map_key(key), Some(Msg::Quit));
 }
+
+// ---------- refreshing on its own ----------
+
+mod refresh {
+    use super::{contact, type_text};
+    use crate::application::ports::repository_base::WriteOperations;
+    use crate::infrastructure::storage::db::contact_store::SqliteContactStore;
+    use crate::presentation::tui::state::{AppState, Msg};
+    use crate::unit_test::helpers::temp_file::TempFile;
+
+    fn two_connections(name: &str) -> (TempFile, SqliteContactStore, SqliteContactStore) {
+        let file = TempFile::new(name, "sqlite");
+        let tui = SqliteContactStore::new(&file.path_str()).unwrap();
+        let other_process = SqliteContactStore::new(&file.path_str()).unwrap();
+        (file, tui, other_process)
+    }
+
+    #[test]
+    fn it_shows_contacts_created_by_another_process() {
+        let (_file, mut tui, mut other) = two_connections("tui_refresh_new");
+        let mut app = AppState::new(&mut tui);
+        assert!(app.contacts().is_empty());
+
+        other.save(&contact("Ana", "111", "ana@mail.com")).unwrap();
+        app.refresh();
+
+        assert_eq!(app.contacts().len(), 1);
+        assert_eq!(app.total_count(), 1);
+    }
+
+    #[test]
+    fn it_keeps_the_same_contact_selected_when_rows_appear_above_it() {
+        let (_file, mut tui, mut other) = two_connections("tui_refresh_selection");
+        tui_save(&mut other, "Beto");
+        tui_save(&mut other, "Carlos");
+        let mut app = AppState::new(&mut tui);
+        app.update(Msg::MoveDown);
+        assert_eq!(app.contacts()[app.selected_index().unwrap()].name, "Carlos");
+
+        other.delete_one(&|c| c.name == "Beto").unwrap();
+        tui_save(&mut other, "Ana");
+        app.refresh();
+
+        let selected = &app.contacts()[app.selected_index().unwrap()];
+        assert_eq!(selected.name, "Carlos");
+    }
+
+    #[test]
+    fn it_keeps_the_active_search_filter() {
+        let (_file, mut tui, mut other) = two_connections("tui_refresh_filter");
+        tui_save(&mut other, "Ana");
+        let mut app = AppState::new(&mut tui);
+        app.update(Msg::OpenSearch);
+        type_text(&mut app, "an");
+
+        tui_save(&mut other, "Bruno");
+        tui_save(&mut other, "Mariana");
+        app.refresh();
+
+        let names: Vec<_> = app.contacts().iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, ["Ana", "Mariana"]);
+        assert_eq!(app.total_count(), 3);
+    }
+
+    #[test]
+    fn it_does_nothing_while_a_form_is_open() {
+        let (_file, mut tui, mut other) = two_connections("tui_refresh_form");
+        let mut app = AppState::new(&mut tui);
+        app.update(Msg::OpenCreate);
+
+        tui_save(&mut other, "Ana");
+        app.refresh();
+
+        assert!(app.contacts().is_empty());
+    }
+
+    fn tui_save(store: &mut SqliteContactStore, name: &str) {
+        store.save(&contact(name, "111", "x@mail.com")).unwrap();
+    }
+}

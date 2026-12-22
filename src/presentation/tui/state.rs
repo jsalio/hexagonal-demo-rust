@@ -438,6 +438,21 @@ impl<'a> AppState<'a> {
         }
     }
 
+    /// Reloads the table from the store to pick up changes made by other processes, keeping
+    /// the same contact selected (by name, not by position, because rows can appear or
+    /// disappear above it). Does nothing while a form or a confirmation is open, so the
+    /// user's work and any message on screen are not disturbed.
+    pub fn refresh(&mut self) {
+        if !matches!(self.screen, Screen::List | Screen::Search) {
+            return;
+        }
+        let selected = self.selected_contact().map(|c| c.name.clone());
+        self.refresh_contacts();
+        if let Some(name) = selected {
+            self.select_by_name(&name);
+        }
+    }
+
     /// Reloads the table (and the total) from the store. If the store cannot be read, the
     /// table is left as it was and the error goes to the status bar.
     fn refresh_contacts(&mut self) {
