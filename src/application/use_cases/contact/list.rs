@@ -3,7 +3,7 @@ use crate::{
     domain::{contact::Contact, error::AgendaError},
 };
 
-/// Use case that lists every contact in an [`AgendaRespository`].
+/// Use case that lists every contact in a [`ContactRepositoryStore`].
 ///
 /// Only reads the repository, so it holds a shared borrow.
 pub struct ListContacts<'a> {

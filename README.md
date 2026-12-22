@@ -1,6 +1,6 @@
 # Hexagonal Demo Rust (`mini_agend`)
 
-Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`, memoria) como de **presentación** (`TUI` con Ratatui, `CLI` clásica y una **API REST** con Axum). Una **interfaz web en React** (`web/`) consume esa API.
+Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagonal (Ports & Adapters)**, **Casos de Uso** desacoplados y soporte para múltiples adaptadores tanto de **persistencia** (`SQLite`, `JSON`) como de **presentación** (`TUI` con Ratatui, `CLI` clásica y una **API REST** con Axum). Una **interfaz web en React** (`web/`) consume esa API.
 
 ---
 
@@ -8,7 +8,7 @@ Aplicación de agenda de contactos en Rust diseñada con **Arquitectura Hexagona
 
 ```text
 src/
-├── main.rs                      # Composition root: configura storage, repositorio y presentación
+├── main.rs                      # Composition root: crea el almacén (`create_store`) y arranca la presentación
 │
 ├── domain/                      # Núcleo de negocio (sin dependencias de IO ni frameworks)
 │   ├── contact.rs               # Entidad Contact
@@ -16,16 +16,14 @@ src/
 │
 ├── application/                 # Capa de aplicación
 │   ├── ports/
-│   │   ├── agenda_repository.rs # Puerto AgendaRespository (contrato del repositorio)
-│   │   └── storage.rs           # Puerto IStorage (contrato de persistencia)
+│   │   ├── repository_base.rs   # ReadOperations / WriteOperations / RepositoryBase<Entity> (genérico)
+│   │   └── contact_base.rs      # ContactRepositoryStore: el contrato que reciben casos de uso y presentaciones
 │   └── use_cases/contact/       # Casos de uso: create, edit, list, remove, search
 │
 ├── infrastructure/              # Adaptadores secundarios (implementación de puertos)
-│   ├── repository/agenda.rs     # Agenda (implementa AgendaRespository sobre IStorage)
 │   └── storage/
-│       ├── sqlite_storage.rs    # Persistencia en SQLite (rusqlite bundled)
-│       ├── json_storage.rs      # Persistencia atómica en JSON (serde / serde_json)
-│       └── memory_storage.rs    # Persistencia en memoria
+│       ├── db/contact_store.rs  # SqliteContactStore (rusqlite bundled)
+│       └── json_contact_store.rs # JsonContactStore (serde_json, escritura atómica)
 │
 ├── presentation/                # Adaptadores primarios (interfaces de usuario)
 │   ├── mod.rs                   # Selector de presentación (CLI / TUI / API)
@@ -39,11 +37,14 @@ src/
 │       ├── api_json.rs          # Extractor `ApiJson`: lee, valida (zod-rs) y rechaza en JSON
 │       └── api_error.rs         # `ApiError`: traduce `AgendaError` a estado HTTP + JSON
 │
-└── unit_test/                   # Tests unitarios por capa (helpers, repository, storage, use_cases, presentation)
+└── unit_test/                   # Tests unitarios por capa (helpers, storage, use_cases, presentation)
 ```
 
 * **`domain/`** y **`application/`** no conocen detalles de SQLite, JSON, terminal ni frameworks UI.
-* Las presentaciones dependen del puerto `AgendaRespository` y de los casos de uso. La CLI y la TUI reciben `&mut dyn AgendaRespository`; la API recibe la `Agenda` **por valor**, porque el servidor debe ser su dueño mientras corre (se comparte entre peticiones como `Arc<Mutex<Agenda>>`, y para eso `IStorage` exige `Send`).
+* Las presentaciones dependen del contrato `ContactRepositoryStore` y de los casos de uso. La CLI y la TUI reciben `&mut dyn ContactRepositoryStore`; la API recibe el almacén **por valor** (`Box<dyn ContactRepositoryStore + Send>`), porque el servidor debe ser su dueño mientras corre: se comparte entre peticiones como `Arc<Mutex<…>>`.
+* **No hay copia en memoria de los contactos.** Cada operación (listar, buscar, crear, editar, borrar) va al almacenamiento, así que varios procesos sobre el mismo archivo ven los cambios de los demás. Antes, un `Agenda` cargaba la lista una vez y la guardaba entera en cada cambio, y el último en escribir pisaba al resto.
+* El contrato es genérico y se compone de lecturas (`one`, `filter`, `all`, `exists`, `count`) y escrituras (`save`, `update`, `delete`, `delete_one`, `clear`). Los predicados son `&dyn Fn(&Entity) -> bool` y no `impl Fn`: un método genérico no cabe en una vtable y el trait dejaría de poder usarse como `dyn`. `ContactRepositoryStore` fija la entidad (`Contact`) y el error (`AgendaError`); cualquier tipo que cumpla `RepositoryBase<Contact, Error = AgendaError>` lo satisface sin más código (*blanket impl*).
+* Un contacto se identifica por su **nombre** (único por regla de negocio), no por `id`: las filas que se leen no traen el `id` de la base de datos.
 * `web/` es un proyecto aparte (Vite + React + TypeScript) que solo habla con la API por HTTP: no comparte código con el crate de Rust. Ver [`web/README.md`](web/README.md).
 * La TUI (`tui`, activada por defecto) y la API (`api`, desactivada por defecto) son Cargo features opcionales para poder compilar otras presentaciones sin arrastrar dependencias innecesarias.
 
@@ -170,6 +171,14 @@ Por defecto usa **SQLite** en `agenda.db`. Puedes cambiar a **JSON** con:
 STORAGE=json cargo run
 ```
 
+Si el almacenamiento no se puede abrir, el programa imprime el error y termina; no hay valor por defecto silencioso.
+
+**Varios procesos a la vez.** La CLI, la TUI y la API pueden usar el mismo `agenda.db` al mismo tiempo y ven los cambios de las demás, porque ninguna guarda una copia. Límites actuales:
+
+* La comprobación «¿ya existe?» y el guardado son dos operaciones separadas, y la tabla de SQLite no tiene `UNIQUE(name)`: dos creaciones simultáneas del mismo nombre pueden colarse las dos.
+* `JsonContactStore` reescribe el archivo entero en cada cambio y no usa bloqueo: dos escrituras en el mismo instante pueden pisarse (la escritura es atómica, así que el archivo nunca queda a medias).
+* SQLite y JSON usan el mismo nombre de archivo (`agenda.db`); no cambies de uno a otro sin borrarlo o moverlo.
+
 ### Variables de entorno (`env.sample`)
 
 El archivo `env.sample` lista las variables soportadas y los únicos valores que el código reconoce:
@@ -216,7 +225,7 @@ cargo run
 ## Tests y documentación
 
 ```bash
-# Ejecutar toda la suite (incluye tests de TUI, casos de uso, repositorio y storage)
+# Ejecutar toda la suite (incluye tests de TUI, casos de uso y almacenamiento)
 cargo test
 
 # Ejecutar tests compilando solo la CLI (sin ratatui/crossterm)

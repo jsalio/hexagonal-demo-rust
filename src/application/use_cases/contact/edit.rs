@@ -3,8 +3,8 @@ use crate::{
     domain::{contact::Contact, error::AgendaError},
 };
 
-/// Use case that validates and applies an edit to an existing [`Contact`] in an
-/// [`AgendaRespository`].
+/// Use case that validates and applies an edit to an existing [`Contact`] in a
+/// [`ContactRepositoryStore`].
 ///
 /// The contact is identified by its name, which cannot be changed. Holds an
 /// exclusive borrow of the repository for as long as the use case lives.

@@ -1,4 +1,8 @@
+use std::fs;
+
 use crate::application::ports::contact_base::ContactRepositoryStore;
+use crate::domain::contact::Contact;
+use crate::domain::error::{AgendaError, StorageError};
 use crate::infrastructure::storage::json_contact_store::JsonContactStore;
 use crate::unit_test::helpers::{store_contract, temp_file::TempFile};
 
@@ -88,4 +92,81 @@ fn changes_made_through_one_instance_are_seen_by_another() {
     store_contract::changes_made_through_one_instance_are_seen_by_another(&|| {
         open(&file.path_str())
     });
+}
+
+// ---------- what is specific to the JSON file ----------
+
+fn jorge() -> Contact {
+    Contact::new("Jorge".into(), "111".into(), "jorge@mail.com".into())
+}
+
+#[test]
+fn when_the_file_is_not_valid_json_reading_returns_a_format_error() {
+    let file = TempFile::new("json_invalid", "json");
+    fs::write(file.path(), "{not valid json").unwrap();
+
+    let result = open(&file.path_str()).all();
+
+    assert!(matches!(
+        result,
+        Err(AgendaError::Storage(StorageError::FormatError(_)))
+    ));
+}
+
+#[test]
+fn when_the_file_has_the_wrong_shape_reading_returns_a_format_error() {
+    let file = TempFile::new("json_wrong_shape", "json");
+    fs::write(file.path(), r#"{"unexpected": 123}"#).unwrap();
+
+    let result = open(&file.path_str()).all();
+
+    assert!(matches!(
+        result,
+        Err(AgendaError::Storage(StorageError::FormatError(_)))
+    ));
+}
+
+#[test]
+fn when_the_directory_does_not_exist_saving_returns_an_io_error() {
+    let path = std::env::temp_dir()
+        .join("mini_agend_no_such_dir_12345")
+        .join("contacts.json")
+        .to_string_lossy()
+        .into_owned();
+
+    let result = open(&path).save(&jorge());
+
+    assert!(matches!(
+        result,
+        Err(AgendaError::Storage(StorageError::Io(_)))
+    ));
+}
+
+#[test]
+fn when_saving_succeeds_no_temporary_file_is_left() {
+    let file = TempFile::new("json_no_tmp", "json");
+
+    open(&file.path_str()).save(&jorge()).unwrap();
+
+    assert!(!std::path::Path::new(&format!("{}.tmp", file.path_str())).exists());
+}
+
+#[test]
+fn when_the_temporary_file_cannot_be_written_the_original_is_kept() {
+    let file = TempFile::new("json_keep_original", "json");
+    let mut store = open(&file.path_str());
+    store.save(&jorge()).unwrap();
+    let original = fs::read_to_string(file.path()).unwrap();
+
+    // A directory squatting on the temporary path makes File::create fail.
+    let tmp_path = format!("{}.tmp", file.path_str());
+    fs::create_dir(&tmp_path).unwrap();
+    let result = store.clear();
+    fs::remove_dir(&tmp_path).unwrap();
+
+    assert!(matches!(
+        result,
+        Err(AgendaError::Storage(StorageError::Io(_)))
+    ));
+    assert_eq!(fs::read_to_string(file.path()).unwrap(), original);
 }

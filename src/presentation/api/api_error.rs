@@ -28,10 +28,9 @@ impl IntoResponse for ApiError {
             }
             AgendaError::AlreadyExists => (StatusCode::CONFLICT, self.0.to_string()),
             AgendaError::NotFound => (StatusCode::NOT_FOUND, self.0.to_string()),
-            AgendaError::EmailIsEmpty
-            | AgendaError::NameIsEmpty
-            | AgendaError::PhoneIsEmpty
-            | AgendaError::IncorrectData => (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string()),
+            AgendaError::EmailIsEmpty | AgendaError::NameIsEmpty | AgendaError::PhoneIsEmpty => {
+                (StatusCode::UNPROCESSABLE_ENTITY, self.0.to_string())
+            }
         };
         (status, Json(ErrorBody { error: message })).into_response()
     }

@@ -1,4 +1,5 @@
 use crate::application::ports::contact_base::ContactRepositoryStore;
+use crate::domain::error::StorageError;
 use crate::infrastructure::storage::db::contact_store::SqliteContactStore;
 use crate::unit_test::helpers::{store_contract, temp_file::TempFile};
 
@@ -94,4 +95,11 @@ fn changes_made_through_one_instance_are_seen_by_another() {
     store_contract::changes_made_through_one_instance_are_seen_by_another(&|| {
         open(&file.path_str())
     });
+}
+
+#[test]
+fn when_the_path_is_invalid_opening_the_store_returns_an_io_error() {
+    let result = SqliteContactStore::new("/no/such/dir/agenda.db");
+
+    assert!(matches!(result, Err(StorageError::Io(_))));
 }

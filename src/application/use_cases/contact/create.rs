@@ -3,7 +3,7 @@ use crate::application::ports::contact_base::ContactRepositoryStore;
 use crate::domain::contact::Contact;
 use crate::domain::error::AgendaError;
 
-/// Use case that validates and registers a new [`Contact`] in an [`AgendaRespository`].
+/// Use case that validates and registers a new [`Contact`] in a [`ContactRepositoryStore`].
 pub struct CreateContact<'a> {
     /// Contact constructed from the input data.
     contact: Contact,

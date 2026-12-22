@@ -1,6 +1,6 @@
 use crate::{application::ports::contact_base::ContactRepositoryStore, domain::error::AgendaError};
 
-/// Use case that removes an existing contact from an [`AgendaRespository`].
+/// Use case that removes an existing contact from a [`ContactRepositoryStore`].
 ///
 /// Holds an exclusive borrow of the repository for as long as the use case lives.
 pub struct RemoveContact<'a> {

@@ -1,4 +1,4 @@
-//! What happens to the stored data when the storage works or fails, seen through the use cases.
+//! What the use cases do with the stored data when the storage works or fails.
 //!
 //! These tests never call the stub directly: a test that only asks the stub for the error it
 //! was configured with proves nothing about the application.

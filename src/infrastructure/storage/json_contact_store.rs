@@ -1,40 +1,59 @@
+use std::fs::{self, File};
+use std::io;
+
 use crate::application::ports::repository_base::{
     ErrorType, ReadOperations, RepositoryBase, WriteOperations,
 };
-use crate::application::ports::storage::IStorage;
 use crate::domain::contact::Contact;
 use crate::domain::error::{AgendaError, StorageError};
-use crate::infrastructure::storage::json_storage::JsonStorage;
 
 /// JSON-file adapter for the contact contract.
 ///
-/// Every operation reads the file, applies the change and writes the whole file back
-/// (through [`JsonStorage`], which writes to a temporary file and renames it, so a crash
-/// never leaves a half-written file). Nothing is kept in memory between operations, so
-/// another process's changes are seen by the next operation. There is no file lock yet:
-/// two processes writing at the same instant can still overwrite each other.
+/// Every operation reads the file, applies the change and writes the whole file back. The
+/// file is written to a temporary one that is then renamed over it, so a crash never leaves
+/// a half-written file. Nothing is kept in memory between operations, so another process's
+/// changes are seen by the next operation. There is no file lock yet: two processes writing
+/// at the same instant can still overwrite each other.
 pub struct JsonContactStore {
-    file: JsonStorage,
+    file_path: String,
+}
+
+fn io_error(error: io::Error) -> StorageError {
+    StorageError::Io(error.to_string())
+}
+
+/// Writes `data` to `path` and forces it to disk before returning.
+fn write_to_file(path: &str, data: &[Contact]) -> Result<(), StorageError> {
+    let mut file = File::create(path).map_err(io_error)?;
+    serde_json::to_writer_pretty(&mut file, data).map_err(|e| StorageError::Io(e.to_string()))?;
+    file.sync_all().map_err(io_error)
 }
 
 impl JsonContactStore {
     pub fn new(file_path: String) -> Self {
-        Self {
-            file: JsonStorage::new(file_path),
-        }
+        Self { file_path }
     }
 
-    /// Reads every contact. A file that does not exist yet means "no contacts".
+    /// Reads every contact. A file that does not exist yet means "no contacts"; one that
+    /// exists but is not a valid list of contacts is a [`StorageError::FormatError`].
     fn read(&self) -> Result<Vec<Contact>, AgendaError> {
-        match IStorage::load(&self.file) {
-            Ok(contacts) => Ok(contacts),
-            Err(StorageError::NotFound) => Ok(Vec::new()),
-            Err(error) => Err(error.into()),
-        }
+        let file = match File::open(&self.file_path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(io_error(e).into()),
+        };
+        serde_json::from_reader(file).map_err(|e| StorageError::FormatError(e.to_string()).into())
     }
 
+    /// Replaces the file's contents; if anything fails the original file is left untouched.
     fn write(&self, contacts: &[Contact]) -> Result<(), AgendaError> {
-        Ok(IStorage::save(&self.file, contacts)?)
+        let tmp_path = format!("{}.tmp", self.file_path);
+        let result = write_to_file(&tmp_path, contacts)
+            .and_then(|_| fs::rename(&tmp_path, &self.file_path).map_err(io_error));
+        if result.is_err() {
+            let _ = fs::remove_file(&tmp_path);
+        }
+        Ok(result?)
     }
 }
 

@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 /// A path in the system temp directory, unique per test and process, deleted on drop.
 pub struct TempFile(PathBuf);
@@ -13,6 +16,10 @@ impl TempFile {
         ));
         let _ = fs::remove_file(&path);
         Self(path)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
     }
 
     pub fn path_str(&self) -> String {
