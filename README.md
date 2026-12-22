@@ -175,8 +175,8 @@ Si el almacenamiento no se puede abrir, el programa imprime el error y termina; 
 
 **Varios procesos a la vez.** La CLI, la TUI y la API pueden usar el mismo `agenda.db` al mismo tiempo y ven los cambios de las demás, porque ninguna guarda una copia. Límites actuales:
 
-* La comprobación «¿ya existe?» y el guardado son dos operaciones separadas, y la tabla de SQLite no tiene `UNIQUE(name)`: dos creaciones simultáneas del mismo nombre pueden colarse las dos.
-* `JsonContactStore` reescribe el archivo entero en cada cambio y no usa bloqueo: dos escrituras en el mismo instante pueden pisarse (la escritura es atómica, así que el archivo nunca queda a medias).
+* SQLite decide los nombres repetidos con un índice único (`save` devuelve `AlreadyExists`), usa modo WAL y espera hasta 10 s a que otro proceso suelte su bloqueo. Si una `agenda.db` antigua ya tiene nombres repetidos, el programa no arranca y lo explica: hay que resolverlos a mano, no se borra nada.
+* `JsonContactStore` rechaza nombres repetidos en `save`, pero reescribe el archivo entero en cada cambio y no usa bloqueo: dos escrituras en el mismo instante pueden pisarse o pasar las dos la comprobación (la escritura es atómica, así que el archivo nunca queda a medias).
 * SQLite y JSON usan el mismo nombre de archivo (`agenda.db`); no cambies de uno a otro sin borrarlo o moverlo.
 
 ### Variables de entorno (`env.sample`)

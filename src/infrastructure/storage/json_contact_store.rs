@@ -13,7 +13,7 @@ use crate::domain::error::{AgendaError, StorageError};
 /// file is written to a temporary one that is then renamed over it, so a crash never leaves
 /// a half-written file. Nothing is kept in memory between operations, so another process's
 /// changes are seen by the next operation. There is no file lock yet: two processes writing
-/// at the same instant can still overwrite each other.
+/// at the same instant can still overwrite each other, or both pass the duplicate-name check.
 pub struct JsonContactStore {
     file_path: String,
 }
@@ -86,6 +86,9 @@ impl ReadOperations<Contact> for JsonContactStore {
 impl WriteOperations<Contact> for JsonContactStore {
     fn save(&mut self, entity: &Contact) -> Result<(), AgendaError> {
         let mut contacts = self.read()?;
+        if contacts.iter().any(|c| c.name == entity.name) {
+            return Err(AgendaError::AlreadyExists);
+        }
         contacts.push(entity.clone());
         self.write(&contacts)
     }

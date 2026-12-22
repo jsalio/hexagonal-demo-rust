@@ -20,6 +20,17 @@ fn a_new_store_is_empty() {
 }
 
 #[test]
+fn saving_a_name_that_exists_returns_already_exists_and_keeps_the_first() {
+    let file = TempFile::new(
+        "sqlite_saving_a_name_that_exists_returns_already_exists_and_keeps_the_first",
+        "sqlite",
+    );
+    store_contract::saving_a_name_that_exists_returns_already_exists_and_keeps_the_first(&|| {
+        open(&file.path_str())
+    });
+}
+
+#[test]
 fn saved_contacts_come_back_in_insertion_order() {
     let file = TempFile::new(
         "sqlite_saved_contacts_come_back_in_insertion_order",
@@ -117,17 +128,6 @@ fn ana(phone: &str) -> Contact {
 
 fn raw(file: &TempFile) -> rusqlite::Connection {
     rusqlite::Connection::open(file.path()).unwrap()
-}
-
-#[test]
-fn saving_a_name_that_exists_returns_already_exists_and_keeps_the_first() {
-    let file = TempFile::new("sqlite_duplicate", "sqlite");
-    let mut store = SqliteContactStore::new(&file.path_str()).unwrap();
-    store.save(&ana("111")).unwrap();
-
-    assert_eq!(store.save(&ana("999")), Err(AgendaError::AlreadyExists));
-
-    assert_eq!(store.all(), Ok(vec![ana("111")]));
 }
 
 #[test]

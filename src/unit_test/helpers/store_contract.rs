@@ -24,6 +24,18 @@ pub fn a_new_store_is_empty(open: Open) {
     assert_eq!(open().all(), Ok(vec![]));
 }
 
+pub fn saving_a_name_that_exists_returns_already_exists_and_keeps_the_first(open: Open) {
+    let mut store = open();
+    store.save(&contact("Ana", "111")).unwrap();
+
+    assert_eq!(
+        store.save(&contact("Ana", "999")),
+        Err(AgendaError::AlreadyExists)
+    );
+
+    assert_eq!(store.all(), Ok(vec![contact("Ana", "111")]));
+}
+
 pub fn saved_contacts_come_back_in_insertion_order(open: Open) {
     let store = store_with_ana_and_beto(open);
 
