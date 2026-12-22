@@ -12,7 +12,12 @@ use super::handler;
 #[openapi(
     info(
         title = "mini_agend API",
-        description = "Contact book over HTTP. Every error answers `{\"error\": \"<message>\"}`."
+        description = "Contact book over HTTP. Every error answers `{\"error\": \"<message>\"}`.\n\n\
+            The contacts live in the same storage the command-line and terminal interfaces use, \
+            so changes made through any of them are visible to the others. A contact is identified \
+            by its **name**, which is unique (case-sensitive) and cannot be changed after it is \
+            created; put it in the path, URL-encoded. Storage failures answer `500` with a generic \
+            message: the details are written to the server's log, never sent to the client."
     ),
     paths(
         handler::list_or_search,

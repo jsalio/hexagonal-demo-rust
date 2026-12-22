@@ -313,10 +313,18 @@ async fn the_openapi_document_describes_every_endpoint() {
     let doc = as_json(&body);
     // (path, method, status codes the handler can answer)
     let expected = [
-        ("/contacts", "get", vec!["200"]),
-        ("/contacts", "post", vec!["201", "409", "422"]),
-        ("/contacts/{name}", "put", vec!["200", "404", "422"]),
-        ("/contacts/{name}", "delete", vec!["204", "404"]),
+        ("/contacts", "get", vec!["200", "500"]),
+        (
+            "/contacts",
+            "post",
+            vec!["201", "400", "409", "415", "422", "500"],
+        ),
+        (
+            "/contacts/{name}",
+            "put",
+            vec!["200", "400", "404", "415", "422", "500"],
+        ),
+        ("/contacts/{name}", "delete", vec!["204", "404", "500"]),
     ];
     for (path, method, codes) in expected {
         let operation = &doc["paths"][path][method];

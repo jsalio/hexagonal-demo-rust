@@ -31,7 +31,8 @@ fn lock(store: &SharedStore) -> MutexGuard<'_, Box<dyn ContactRepositoryStore + 
 
 /// List or search contacts
 ///
-/// Without `q` it returns every contact; with `q` only those whose name contains it.
+/// Without `q` it returns every contact; with `q` only those whose name contains it,
+/// ignoring upper and lower case (`q=AN` finds `Ana`). An empty `q` matches everyone.
 #[utoipa::path(
     get,
     path = "/contacts",
@@ -65,7 +66,7 @@ pub async fn list_or_search(
     responses(
         (status = 201, description = "The contact was created", body = ContactResponse),
         (status = 400, description = "The body is not valid JSON", body = ErrorBody),
-        (status = 409, description = "A contact with that name already exists", body = ErrorBody),
+        (status = 409, description = "A contact with that name already exists (also when another client created it a moment before)", body = ErrorBody),
         (status = 415, description = "The content-type is not application/json", body = ErrorBody),
         (status = 422, description = "A field is blank or missing", body = ErrorBody),
         (status = 500, description = "The storage failed; details stay in the server log", body = ErrorBody),
