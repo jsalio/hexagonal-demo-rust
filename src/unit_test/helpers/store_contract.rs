@@ -64,6 +64,18 @@ pub fn delete_one_removes_only_the_matching_contact(open: Open) {
     assert_eq!(store.all(), Ok(vec![contact("Beto", "222")]));
 }
 
+pub fn delete_one_twice_removes_it_once_and_then_reports_not_found(open: Open) {
+    let mut store = store_with_ana_and_beto(open);
+
+    assert_eq!(store.delete_one(&|c| c.name == "Beto"), Ok(()));
+    assert_eq!(
+        store.delete_one(&|c| c.name == "Beto"),
+        Err(AgendaError::NotFound)
+    );
+
+    assert_eq!(store.all(), Ok(vec![contact("Ana", "111")]));
+}
+
 pub fn delete_one_without_a_match_is_not_found(open: Open) {
     let mut store = store_with_ana_and_beto(open);
 
@@ -73,26 +85,6 @@ pub fn delete_one_without_a_match_is_not_found(open: Open) {
     );
 
     assert_eq!(store.count(&|_| true), Ok(2));
-}
-
-pub fn delete_removes_the_contact_with_that_name(open: Open) {
-    let mut store = store_with_ana_and_beto(open);
-
-    assert_eq!(store.delete(&contact("Beto", "ignored")), Ok(()));
-    assert_eq!(
-        store.delete(&contact("Beto", "ignored")),
-        Err(AgendaError::NotFound)
-    );
-
-    assert_eq!(store.all(), Ok(vec![contact("Ana", "111")]));
-}
-
-pub fn clear_removes_everything(open: Open) {
-    let mut store = store_with_ana_and_beto(open);
-
-    assert_eq!(store.clear(), Ok(()));
-
-    assert_eq!(store.all(), Ok(vec![]));
 }
 
 pub fn predicates_filter_find_count_and_check_existence(open: Open) {

@@ -101,10 +101,6 @@ impl WriteOperations<Contact> for JsonContactStore {
         self.write(&contacts)
     }
 
-    fn delete(&mut self, entity: &Contact) -> Result<(), AgendaError> {
-        self.delete_one(&|c| c.name == entity.name)
-    }
-
     fn delete_one(&mut self, pred: &dyn Fn(&Contact) -> bool) -> Result<(), AgendaError> {
         let mut contacts = self.read()?;
         let idx = contacts
@@ -113,10 +109,6 @@ impl WriteOperations<Contact> for JsonContactStore {
             .ok_or(AgendaError::NotFound)?;
         contacts.remove(idx);
         self.write(&contacts)
-    }
-
-    fn clear(&mut self) -> Result<(), AgendaError> {
-        self.write(&[])
     }
 }
 

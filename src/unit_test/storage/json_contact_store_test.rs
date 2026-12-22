@@ -57,15 +57,14 @@ fn delete_one_without_a_match_is_not_found() {
 }
 
 #[test]
-fn delete_removes_the_contact_with_that_name() {
-    let file = TempFile::new("json_delete_removes_the_contact_with_that_name", "json");
-    store_contract::delete_removes_the_contact_with_that_name(&|| open(&file.path_str()));
-}
-
-#[test]
-fn clear_removes_everything() {
-    let file = TempFile::new("json_clear_removes_everything", "json");
-    store_contract::clear_removes_everything(&|| open(&file.path_str()));
+fn delete_one_twice_removes_it_once_and_then_reports_not_found() {
+    let file = TempFile::new(
+        "json_delete_one_twice_removes_it_once_and_then_reports_not_found",
+        "json",
+    );
+    store_contract::delete_one_twice_removes_it_once_and_then_reports_not_found(&|| {
+        open(&file.path_str())
+    });
 }
 
 #[test]
@@ -161,7 +160,7 @@ fn when_the_temporary_file_cannot_be_written_the_original_is_kept() {
     // A directory squatting on the temporary path makes File::create fail.
     let tmp_path = format!("{}.tmp", file.path_str());
     fs::create_dir(&tmp_path).unwrap();
-    let result = store.clear();
+    let result = store.delete_one(&|_| true);
     fs::remove_dir(&tmp_path).unwrap();
 
     assert!(matches!(

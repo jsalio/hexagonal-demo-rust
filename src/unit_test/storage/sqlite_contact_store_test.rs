@@ -60,15 +60,14 @@ fn delete_one_without_a_match_is_not_found() {
 }
 
 #[test]
-fn delete_removes_the_contact_with_that_name() {
-    let file = TempFile::new("sqlite_delete_removes_the_contact_with_that_name", "sqlite");
-    store_contract::delete_removes_the_contact_with_that_name(&|| open(&file.path_str()));
-}
-
-#[test]
-fn clear_removes_everything() {
-    let file = TempFile::new("sqlite_clear_removes_everything", "sqlite");
-    store_contract::clear_removes_everything(&|| open(&file.path_str()));
+fn delete_one_twice_removes_it_once_and_then_reports_not_found() {
+    let file = TempFile::new(
+        "sqlite_delete_one_twice_removes_it_once_and_then_reports_not_found",
+        "sqlite",
+    );
+    store_contract::delete_one_twice_removes_it_once_and_then_reports_not_found(&|| {
+        open(&file.path_str())
+    });
 }
 
 #[test]

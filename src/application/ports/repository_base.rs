@@ -13,9 +13,7 @@ pub trait ReadOperations<Entity>: ErrorType {
 pub trait WriteOperations<Entity>: ErrorType {
     fn save(&mut self, entity: &Entity) -> Result<(), Self::Error>;
     fn update(&mut self, entity: &Entity) -> Result<(), Self::Error>;
-    fn delete(&mut self, entity: &Entity) -> Result<(), Self::Error>;
     fn delete_one(&mut self, pred: &dyn Fn(&Entity) -> bool) -> Result<(), Self::Error>;
-    fn clear(&mut self) -> Result<(), Self::Error>;
 }
 
 pub trait RepositoryBase<Entity>: ReadOperations<Entity> + WriteOperations<Entity> {}

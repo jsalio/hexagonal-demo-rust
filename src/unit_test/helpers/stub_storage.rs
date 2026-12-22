@@ -70,9 +70,6 @@ impl WriteOperations<Contact> for StubStorage {
         *slot = entity.clone();
         Ok(())
     }
-    fn delete(&mut self, entity: &Contact) -> Result<(), AgendaError> {
-        self.delete_one(&|c| c.name == entity.name)
-    }
     fn delete_one(&mut self, pred: &dyn Fn(&Contact) -> bool) -> Result<(), AgendaError> {
         let contacts = self.writable()?;
         let idx = contacts
@@ -80,10 +77,6 @@ impl WriteOperations<Contact> for StubStorage {
             .position(pred)
             .ok_or(AgendaError::NotFound)?;
         contacts.remove(idx);
-        Ok(())
-    }
-    fn clear(&mut self) -> Result<(), AgendaError> {
-        self.writable()?.clear();
         Ok(())
     }
 }

@@ -103,21 +103,9 @@ impl WriteOperations<Contact> for SqliteContactStore {
             .map_err(db_error)?)
     }
 
-    fn delete(&mut self, entity: &Contact) -> Result<(), Self::Error> {
-        self.delete_by_name(&entity.name)
-    }
-
     fn delete_one(&mut self, pred: &dyn Fn(&Contact) -> bool) -> Result<(), AgendaError> {
         let name = self.one(pred)?.ok_or(AgendaError::NotFound)?.name;
         self.delete_by_name(&name)
-    }
-
-    fn clear(&mut self) -> Result<(), AgendaError> {
-        self.connection
-            .execute("DELETE FROM contacts", [])
-            .map(|_| ())
-            .map_err(db_error)?;
-        Ok(())
     }
 
     /// Replaces the phone and email of the contact called `entity.name`; the name itself
