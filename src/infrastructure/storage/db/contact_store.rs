@@ -1,4 +1,6 @@
-use rusqlite::{Connection, params};
+use std::time::Duration;
+
+use rusqlite::{Connection, ErrorCode, params};
 
 use crate::application::ports::repository_base::{
     ErrorType, ReadOperations, RepositoryBase, WriteOperations,
@@ -6,6 +8,12 @@ use crate::application::ports::repository_base::{
 use crate::domain::contact::Contact;
 use crate::domain::error::{AgendaError, StorageError};
 
+/// How long a statement waits for another process's lock before failing with "database is
+/// locked". It is set explicitly instead of relying on rusqlite's own default (5 seconds).
+const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Several processes (CLI, TUI, API) may open the same file. The store keeps nothing in
+/// memory, so everything they must agree on is decided by the database itself.
 pub struct SqliteContactStore {
     connection: Connection,
 }
@@ -14,10 +22,33 @@ fn db_error(error: rusqlite::Error) -> StorageError {
     StorageError::Io(error.to_string())
 }
 
+/// Translates a failed write. A name that is already taken is a business outcome
+/// (`AlreadyExists`), not a storage failure: this is what decides it atomically when two
+/// processes create the same contact at once.
+fn write_error(error: rusqlite::Error) -> AgendaError {
+    match error.sqlite_error_code() {
+        Some(ErrorCode::ConstraintViolation) => AgendaError::AlreadyExists,
+        _ => db_error(error).into(),
+    }
+}
+
 impl SqliteContactStore {
+    /// Opens (creating it if needed) the database at `database_url`.
+    ///
+    /// - Waits up to [`BUSY_TIMEOUT`] for other processes' locks.
+    /// - Switches the file to WAL mode (a persistent property of the file), so readers do not
+    ///   block the writer and the writer does not block readers.
+    /// - Makes contact names unique with an index, which also works on a database created
+    ///   before the index existed. If that database already holds repeated names the index
+    ///   cannot be created and this returns an [`StorageError::Io`] naming the problem: the
+    ///   duplicates must be resolved by hand, nothing is deleted automatically.
     pub fn new(database_url: &str) -> Result<Self, StorageError> {
         let connection =
             Connection::open(database_url).map_err(|e| StorageError::Io(e.to_string()))?;
+        connection.busy_timeout(BUSY_TIMEOUT).map_err(db_error)?;
+        connection
+            .pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
+            .map_err(db_error)?;
         connection
             .execute(
                 "CREATE TABLE IF NOT EXISTS contacts (
@@ -29,7 +60,24 @@ impl SqliteContactStore {
                 [],
             )
             .map_err(db_error)?;
+        connection
+            .execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS contacts_name_unique ON contacts (name)",
+                [],
+            )
+            .map_err(|e| {
+                StorageError::Io(format!(
+                    "cannot enforce unique contact names (does the database already hold repeated names?): {e}"
+                ))
+            })?;
         Ok(Self { connection })
+    }
+
+    #[cfg(test)]
+    pub fn busy_timeout_milliseconds(&self) -> i64 {
+        self.connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .unwrap()
     }
 
     fn query_rows(&self) -> rusqlite::Result<Vec<(i64, Contact)>> {
@@ -93,14 +141,13 @@ impl ReadOperations<Contact> for SqliteContactStore {
 
 impl WriteOperations<Contact> for SqliteContactStore {
     fn save(&mut self, entity: &Contact) -> Result<(), Self::Error> {
-        Ok(self
-            .connection
+        self.connection
             .execute(
                 "INSERT INTO contacts (name, phone_number, email) VALUES (?1, ?2, ?3)",
                 params![entity.name, entity.phone_number, entity.email],
             )
             .map(|_| ())
-            .map_err(db_error)?)
+            .map_err(write_error)
     }
 
     fn delete_one(&mut self, pred: &dyn Fn(&Contact) -> bool) -> Result<(), AgendaError> {

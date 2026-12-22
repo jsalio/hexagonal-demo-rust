@@ -6,3 +6,5 @@ agenda.db
 .idea
 .gitignore
 *.json
+agenda.db-wal
+agenda.db-shm
